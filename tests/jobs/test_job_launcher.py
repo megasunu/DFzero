@@ -137,21 +137,21 @@ def test_미라클_비전의_피해_이점은_두_번_굴려_높은_쪽(런처�
     _쓰기(전투상태, r, "미라클 비전")
     monkeypatch.setattr(stats.dice_utils, "d20_굴림", lambda 이점=False, 불리=False: 15)
     눈들 = itertools.chain(
-        [1, 4], itertools.repeat(1)
-    )  # 개틀링건 1d4 - 첫 굴림 1, 이점 굴림 4
+        itertools.repeat(1, 8), itertools.repeat(4)
+    )  # 개틀링건 (2+3차수)d4 = 8d4 - 첫 굴림 모두 1(8), 이점 굴림 모두 4(32)
     monkeypatch.setattr(rng.주사위, "randint", lambda a, b: next(눈들))
     결과 = _쓰기(전투상태, r, "개틀링건", 적[0])
-    assert 결과["타격"][0]["피해"] == 4 * 8 + 1
+    assert 결과["타격"][0]["피해"] == 32 + 1
 
 
-def test_슈타이어는_근력_명중으로_화속성_관통_3회(런처전장, monkeypatch):
+def test_슈타이어는_근력_명중으로_화속성_관통_1회(런처전장, monkeypatch):
     _, 전투상태, 적, r = 런처전장
     _굴림_기록(monkeypatch, 15)
     결과 = _쓰기(전투상태, r, "슈타이어 중저격총", 적[0])
     타격 = 결과["타격"]
-    assert len(타격) == 3
-    # (차수+1)d10 = 3d10 -> 3, 듀얼 트리거 화속성강화 1 -> x1.1 올림 4
-    assert [t["피해"] for t in 타격] == [4, 4, 4]
+    assert len(타격) == 1
+    # (차수+1)d12 = 3d12 -> 3, 듀얼 트리거 화속성강화 1 -> x1.1 올림 4
+    assert [t["피해"] for t in 타격] == [4]
     assert all(t["판정"]["성공"] for t in 타격)
 
 
@@ -160,7 +160,7 @@ def test_레이저_라이플은_충전으로_우선도만_1_내려가고_밀린_
     결과 = _쓰기(전투상태, r, "레이저 라이플", 적[0])
     assert 결과["캐스팅"]
     assert r["캐스팅"]["밀림"] == {"우선도": -1, "이니셔티브": 0}
-    assert _스킬("레이저 라이플")["데미지"] == "(2차수+2)d12"
+    assert _스킬("레이저 라이플")["데미지"] == "(2차수+1)d8"
 
 
 def test_양자폭탄은_명중한_적에게_라운드가_끝날_때_피해를_준다(런처전장, monkeypatch):
@@ -175,7 +175,7 @@ def test_양자폭탄은_명중한_적에게_라운드가_끝날_때_피해를_�
         lambda 보정치, 난이도, 이점=False, 불리=False: (False, 1),
     )
     assert attacks.라운드종료_지속공격(전투상태)
-    # 3d12 = 3, 명속성강화 1 -> 4
+    # 3d8 = 3, 명속성강화 1 -> 4
     assert [999 - p["현재HP"] for p in 적] == [4, 4, 4]
     assert not any(s.get("종류") == "지속공격" for p in 적 for s in p["상태이상"])
 
@@ -194,8 +194,8 @@ def test_양자폭탄은_민첩_내성에_성공하면_절반(런처전장, monk
     monkeypatch.setattr(stats.dice_utils, "내성_굴림", 가짜)
     attacks.라운드종료_지속공격(전투상태)
     assert 기록 == [13, 13, 13]  # 10 + 근력보정치 3
-    # 3d12 = 36 -> 절반 18, 명속성강화 1 -> 19.8 올림 20
-    assert [999 - p["현재HP"] for p in 적] == [20, 20, 20]
+    # 3d8 = 24 -> 절반 12, 명속성강화 1 -> 13.2 올림 14
+    assert [999 - p["현재HP"] for p in 적] == [14, 14, 14]
 
 
 def test_양자폭탄이_빗나간_적은_라운드가_끝나도_맞지_않는다(런처전장, monkeypatch):
@@ -328,14 +328,14 @@ def test_팜페로_부스터는_적_전체_수속성_피해와_건강_DC8_빙결
     monkeypatch.setattr(stats.dice_utils, "내성_굴림", 가짜)
     결과 = _쓰기(전투상태, r, "팜페로 부스터")
     assert len(결과["타격"]) == 3 and 난이도들 == [8, 8, 8]
-    assert all(999 - p["현재HP"] == 4 for p in 적)  # 4d4(1) = 4
+    assert all(999 - p["현재HP"] == 5 for p in 적)  # 5d4(1) = 5
     assert all(
         any(s["이름"] == "빙결" and s["지속턴"] == 1 for s in p["상태이상"]) for p in 적
     )
     assert _스킬("팜페로 부스터")["속성"] == "수속성"
 
 
-def test_스팅어는_3턴_장판으로_라운드가_끝날_때마다_내성_없이_화속성_피해(
+def test_스팅어는_1턴_장판으로_라운드가_끝날_때_내성_없이_화속성_피해(
     런처13전장, monkeypatch
 ):
     _, 전투상태, 적, r = 런처13전장
@@ -352,6 +352,6 @@ def test_스팅어는_3턴_장판으로_라운드가_끝날_때마다_내성_없
         전 = [p["현재HP"] for p in 적]
         attacks.라운드종료_지속공격(전투상태)
         피해.append([a - p["현재HP"] for a, p in zip(전, 적)])
-    # 3d4(1) = 3, 화속성강화 1 -> 3.x 올림 - 3턴 동안만
-    assert 피해[0] == 피해[1] == 피해[2] and all(x > 0 for x in 피해[0])
-    assert 피해[3] == [0, 0, 0]
+    # 3d4(1) = 3, 화속성강화 1 -> 3.x 올림 - 1턴 동안만
+    assert all(x > 0 for x in 피해[0])
+    assert 피해[1] == 피해[2] == 피해[3] == [0, 0, 0]
