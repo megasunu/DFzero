@@ -553,6 +553,39 @@ test("hook: editing without a task mark reminds once, until the next task or aft
   assert.match(run([], edit), /mark 작업/); // the task ended with its merge request
 });
 
+test("editsProject: only writes inside the repository count", () => {
+  const root = "/home/u/repo";
+  const sh = (command) => t.editsProject("Bash", { command }, root);
+  const scratch = "/tmp/claude-0/x/scratchpad";
+  assert.strictEqual(sh(`cat > ${scratch}/a.py <<'EOF'\nx\nEOF`), false);
+  assert.strictEqual(sh(`cd /home/u/repo && git diff > ${scratch}/d.txt 2>&1`), false);
+  assert.strictEqual(sh(`cp a.py ${scratch}/b.py; rm -f ${scratch}/c`), false);
+  assert.strictEqual(sh(`echo x | tee ${scratch}/t >/dev/null`), false);
+  assert.strictEqual(sh("cat > game/a.py <<'EOF'\nx\nEOF"), true); // relative = the repository
+  assert.strictEqual(sh(`cp ${scratch}/b.py /home/u/repo/game/b.py`), true);
+  assert.strictEqual(sh("sed -i 's/a/b/' /home/u/repo/x.py"), true);
+  assert.strictEqual(sh(`cat > ${scratch}/a <<EOF\nx\nEOF\nmv ${scratch}/a game/a`), true);
+  assert.strictEqual(sh("python3 - <<'EOF'\nopen('/tmp/x','w')\nEOF"), true); // unknown target
+  assert.strictEqual(sh("cat > /home/u/repo2/a"), false); // a sibling folder is not inside
+  assert.strictEqual(t.editsProject("Edit", { file_path: `${scratch}/a.md` }, root), false);
+  assert.strictEqual(t.editsProject("Write", { file_path: "/home/u/repo/a.md" }, root), true);
+  assert.strictEqual(t.editsProject("Edit", {}, root), true);
+});
+
+test("hook: an edit outside the repository does not remind, one inside does", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "time-log-"));
+  const env = { ...process.env, CLAUDE_PROJECT_DIR: dir };
+  const run = (input) => execFileSync("node", [HOOK], { env, input: JSON.stringify(input) }).toString();
+  const post = { session_id: "o", hook_event_name: "PostToolUse", tool_name: "Bash", tool_use_id: "b" };
+  const outside = path.join(os.tmpdir(), "scratchpad-x", "a.txt");
+
+  run({ session_id: "o", hook_event_name: "UserPromptSubmit" });
+  assert.strictEqual(run({ ...post, tool_input: { command: `cat > ${outside} <<'EOF'\nx\nEOF` } }), "");
+  assert.strictEqual(run({ ...post, tool_name: "Write", tool_input: { file_path: outside } }), "");
+  const inside = run({ ...post, tool_input: { command: `cp ${outside} ${path.join(dir, "a.txt")}` } });
+  assert.match(JSON.parse(inside).hookSpecificOutput.additionalContext, /mark 작업/);
+});
+
 test("end to end: hook writes the session log with tokens, mark and report read it", () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "time-log-"));
   const transcript = path.join(dir, "t.jsonl");

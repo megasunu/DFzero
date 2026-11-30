@@ -733,11 +733,53 @@ const REMINDER =
   "작업시간 기록: 작업 표시 없이 편집을 시작했다. 새 작업이면 먼저 " +
   '`node .claude/hooks/time-log.cjs mark 작업 <유형> "#이슈 제목"`을 찍는다(time-log 스킬). 이어지는 작업이면 무시한다.';
 
-// After an edit: a reminder (once) when no task is open - none was marked yet, or the last one ended with
-// its merge request. Without it the time lands on "작업 없음" or on the previous task.
+// Where an edit-tool call or an editing shell command writes. null = unknown (counted as the repository).
+function writeTargets(tool, input) {
+  if (tool !== "Bash") {
+    const file = input && (input.file_path || input.notebook_path);
+    return file ? [String(file)] : null;
+  }
+  const cmd = String((input && input.command) || "");
+  if (/python3?\s+-\s*<</.test(cmd)) return null;
+  const words = (s) =>
+    s
+      .trim()
+      .split(/\s+/)
+      .filter((w) => w && !w.startsWith("-"))
+      .map((w) => w.replace(/^['"]|['"]$/g, ""));
+  const targets = [];
+  for (const m of cmd.matchAll(/(?<![<>&\d])\d?>>?\s*(?!&)([^\s;&|<>()]+)/g)) targets.push(m[1].replace(/^['"]|['"]$/g, ""));
+  for (const part of cmd.split(/[;&|\n]+|\$\(|\)/)) {
+    const m = part.match(/^\s*(?:sudo\s+)?(tee|rm|cp|mv|sed)\s+(.*)$/);
+    if (!m) continue;
+    const args = words(m[2].replace(/<<-?\s*\S+|>>?\s*\S+/g, ""));
+    if (m[1] === "sed" && !/(^|\s)-i/.test(m[2])) continue;
+    if (m[1] === "tee" || m[1] === "rm") targets.push(...args);
+    else if (args.length) targets.push(args[args.length - 1]);
+  }
+  const real = targets.filter((x) => x !== "/dev/null" && !x.startsWith("/dev/fd/"));
+  return targets.length ? real : null;
+}
+
+// True when the edit touches the repository: a relative or $-path counts as inside, an absolute one by prefix.
+function editsProject(tool, input, root) {
+  const targets = writeTargets(tool, input);
+  if (!targets) return true;
+  const base = path.resolve(root);
+  return targets.some((x) => {
+    if (!path.isAbsolute(x)) return !x.startsWith("~");
+    const abs = path.resolve(x);
+    return abs === base || abs.startsWith(base + path.sep);
+  });
+}
+
+// After an edit in the repository: a reminder (once) when no task is open - none was marked yet, or the last one
+// ended with its merge request. Without it the time lands on "작업 없음" or on the previous task.
 function reminder(input, file) {
   if (input.hook_event_name !== "PostToolUse" || group(classify(String(input.tool_name || ""), input.tool_input)) !== "편집")
     return null;
+  const root = process.env.CLAUDE_PROJECT_DIR || input.cwd || process.cwd();
+  if (!editsProject(String(input.tool_name || ""), input.tool_input, root)) return null;
   const events = fs.existsSync(file) ? readLog(file) : [];
   const lastIndex = (pred) => events.reduce((found, e, i) => (pred(e) ? i : found), -1);
   const task = lastIndex((e) => e.ev === "Task");
@@ -817,6 +859,7 @@ module.exports = {
   kst,
   categories,
   classify,
+  editsProject,
   group,
   turnTokens,
   record,
