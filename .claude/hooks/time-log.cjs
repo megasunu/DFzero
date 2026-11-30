@@ -11,6 +11,9 @@
 //          `mark 작업` also prints when the last CI should turn green (ETA_SEC + CI_SEC); `mark CI 초록|빨강 [시각]`
 //          records when it really did.
 //   report `node .claude/hooks/time-log.cjs report [file]` - markdown tables of a log (the latest by default).
+//   summary `node .claude/hooks/time-log.cjs summary [task]` - the fixed one-row table for a merge request and #237.
+// A gap of over PAUSE_SEC with no tool in a turn is 멈춤 and left out of working time. A missing log with a
+// non-empty transcript (a new container) is rebuilt from the transcript first (`restore`).
 //
 // The hook never blocks a tool call or a prompt: on any error it prints nothing and exits 0.
 
@@ -225,6 +228,7 @@ function backgroundLines(input, now) {
 
 // A task's usual length from start to push, by kind: medians of the records. Change them from the report's expected-green table. 조사 opens no PR.
 const ETA_SEC = { 버그: 240, 설정: 240, 규칙: 240, 자동검사수정: 240, 문서: 240, 리팩터링: 540, 기능: 720, 기타: 720 };
+const PAUSE_SEC = 600; // a gap in a turn longer than this is 멈춤, not thinking (2026-11-30 user decision)
 const CI_SEC = 190; // check + ui-smoke, the last 11 PR runs took 3:00-3:18
 
 // Times are stored in UTC and shown in Korean time (UTC+9, no daylight saving): "2026-10-19 09:07:10".
@@ -236,10 +240,15 @@ function eta(kind, t) {
   return { sec, green: new Date(Date.parse(t) + sec * 1000).toISOString() };
 }
 
+// Task kinds as the skill lists them. A kind written with stray punctuation ("기능,", "기능)") is read as
+// the kind it starts with, an unknown one as 기타, so the summary rows group the same way.
+const KINDS = ["기능", "버그", "자동검사수정", "리팩터링", "설정", "규칙", "문서", "조사", "기타"];
+const taskKind = (word) => KINDS.find((kind) => String(word || "").startsWith(kind)) || "기타";
+
 function parseMark(args) {
   if (args[0] === "CI" && ["초록", "빨강"].includes(args[1]))
     return { ev: "CI", result: args[1], ...(args[2] ? { at: args[2] } : {}) };
-  if (args[0] === "작업") return { ev: "Task", kind: args[1] || "기타", name: args.slice(2).join(" ") || "이름 없음" };
+  if (args[0] === "작업") return { ev: "Task", kind: taskKind(args[1]), name: args.slice(2).join(" ") || "이름 없음" };
   return { ev: "Mark", phase: args.join(" ").trim() || "이름 없음" };
 }
 
@@ -270,7 +279,6 @@ function summarize(events) {
   const pre = {};
   const calls = []; // finished tool calls: {s, e, cat, ok}
   const turns = [];
-  const working = [];
   const marks = [];
   const tasks = [];
   const cis = [];
@@ -278,6 +286,8 @@ function summarize(events) {
   const steps = [];
   const bgStarts = [];
   const bgEnds = {};
+  const prompts = []; // when each turn began and what began it
+  let restored = 0;
   let open = null;
   let openKind = null;
   let stopAt = null;
@@ -296,7 +306,6 @@ function summarize(events) {
       cut,
       kind: openKind,
     });
-    working.push([ms(open), ms(end)]);
     open = null;
   };
 
@@ -317,6 +326,7 @@ function summarize(events) {
       if (stopAt && kind === "원격알림") remoteWaiting += (ms(e.t) - ms(stopAt)) / 1000;
       open = e.t;
       openKind = kind;
+      prompts.push({ at: ms(e.t), kind });
       stopAt = null;
     } else if (e.ev === "Stop" && open) {
       closeTurn(e.t, e, false);
@@ -335,6 +345,7 @@ function summarize(events) {
     else if (e.ev === "Task") tasks.push(e);
     else if (e.ev === "CI") cis.push(e);
     else if (e.ev === "BgStart") bgStarts.push(e);
+    else if (e.ev === "LogStart") restored += e.restored || 0;
     else if (e.ev === "BgEnd") bgEnds[e.id] ||= e;
     else if (e.ev === "GateStep") {
       steps.push(e);
@@ -348,13 +359,51 @@ function summarize(events) {
   if (open) closeTurn(end, {}, false);
   const endMs = end ? ms(end) : 0;
 
+  // Gaps in a turn when no tool ran. One longer than PAUSE_SEC is not thinking but a stop - a usage limit,
+  // a restarted worker, a night - and counts as 멈춤, out of the working time.
+  const holesOf = (turn) => {
+    const inTurn = calls.filter((c) => c.s >= turn.s && c.s <= turn.e);
+    const clipped = inTurn.map((c) => [Math.max(c.s, turn.s), Math.min(c.e, turn.e)]).filter(([s, e]) => e > s);
+    let cursor = turn.s;
+    const holes = [];
+    for (const [s, e] of merge(clipped)) {
+      if (s > cursor) holes.push([cursor, s]);
+      cursor = Math.max(cursor, e);
+    }
+    if (turn.e > cursor) holes.push([cursor, turn.e]);
+    return holes;
+  };
+  const isPause = ([s, e]) => e - s > PAUSE_SEC * 1000;
+  const pauses = turns.flatMap((turn) => holesOf(turn).filter(isPause));
+  const working = [];
+  for (const turn of turns) {
+    let cursor = turn.s;
+    for (const [s, e] of pauses.filter(([s, e]) => s >= turn.s && e <= turn.e)) {
+      if (s > cursor) working.push([cursor, s]);
+      cursor = e;
+    }
+    if (turn.e > cursor) working.push([cursor, turn.e]);
+  }
+
   // A mark before any other work in its turn counts from the turn's start, as the turn table does for tasks.
   const snap = (x) => {
     const turn = turns.find((u) => x >= u.s && x <= u.e);
     if (!turn) return x;
     return calls.some((c) => c.s >= turn.s && c.e <= x && c.cat !== "시간 기록") ? x : turn.s;
   };
-  const taskStarts = tasks.map((task) => ({ name: task.name, at: snap(ms(task.t)) }));
+  // Planning before the task mark: when no task is open - none yet, or the last one ended with its merge
+  // request - a person's message starts the next task's work. A task mark after it takes that time over
+  // (as its 계획) instead of leaving it on "작업 없음" or on the task before.
+  const mergeRequestAfter = (from, to) => {
+    const m = marks.find((x) => x.phase === "병합요청" && ms(x.t) >= from && ms(x.t) < to);
+    return m ? ms(m.t) : null;
+  };
+  const taskStarts = tasks.map((task, i) => {
+    const at = snap(ms(task.t));
+    const openFrom = i === 0 ? -Infinity : mergeRequestAfter(ms(tasks[i - 1].t), ms(task.t));
+    const first = openFrom === null ? null : prompts.find((p) => p.kind === "사람" && p.at >= openFrom && p.at < at);
+    return first ? { name: task.name, at: first.at, marked: at } : { name: task.name, at };
+  });
   const taskOf = (x) => {
     const last = taskStarts.filter((task) => task.at <= x).pop();
     return last ? last.name : "작업 없음";
@@ -363,11 +412,6 @@ function summarize(events) {
     const cats = {};
     for (const c of calls.filter((c) => c.s >= a && c.s < b)) cats[c.cat] = r1((cats[c.cat] || 0) + (c.e - c.s) / 1000);
     return cats;
-  };
-
-  const taskAt = (t) => {
-    const last = tasks.filter((k) => ms(k.t) <= t).pop();
-    return last ? last.name : "작업 없음";
   };
 
   const turnRows = [];
@@ -384,10 +428,7 @@ function summarize(events) {
     const clip = (a, b) => inTurn.map((c) => [Math.max(c.s, a), Math.min(c.e, b)]).filter(([s, e]) => e > s);
     // A task mark splits the turn only once other work in the turn has finished before it -
     // a mark at the start of a turn just names the turn's task.
-    const work = inTurn.filter((c) => c.cat !== "시간 기록");
-    const cuts = tasks
-      .map((k) => ms(k.t))
-      .filter((x) => x > turn.s && x < turn.e && work.some((c) => c.e <= x));
+    const cuts = taskStarts.map((k) => k.at).filter((x) => x > turn.s && x < turn.e);
     const bounds = [turn.s, ...cuts, turn.e];
     for (let j = 0; j + 1 < bounds.length; j++) {
       const [a, b] = [bounds[j], bounds[j + 1]];
@@ -395,7 +436,8 @@ function summarize(events) {
       const mine = inTurn.filter((c) => c.s >= a && (last ? c.s <= b : c.s < b));
       const cats = {};
       for (const c of mine) cats[c.cat] = r1((cats[c.cat] || 0) + (c.e - c.s) / 1000);
-      const sec = r1((b - a) / 1000);
+      const pause = r1(overlapMs(pauses, a, b) / 1000);
+      const sec = r1((b - a) / 1000 - pause);
       const tools = r1(unionMs(clip(a, b)) / 1000);
       turnRows.push({
         n: bounds.length > 2 ? `${i + 1}-${j + 1}` : i + 1,
@@ -403,9 +445,10 @@ function summarize(events) {
         sec,
         tools,
         think: r1(sec - tools),
+        pause,
         output: last ? turn.output : 0,
         context: last ? turn.context : 0,
-        task: taskAt(last ? b : b - 1),
+        task: taskOf(a),
         fails: mine.filter((c) => !c.ok).length,
         cats,
         cut: last && turn.cut,
@@ -414,14 +457,11 @@ function summarize(events) {
     }
     // Thinking and answering time, by what came just before it: the user's message, a tool's result, or
     // (after the last tool) the final answer.
-    let cursor = turn.s;
-    const holes = [];
-    for (const [s, e] of merge(clip(turn.s, turn.e))) {
-      if (s > cursor) holes.push([cursor, s]);
-      cursor = Math.max(cursor, e);
-    }
-    if (turn.e > cursor) holes.push([cursor, turn.e]);
-    for (const [s, e] of holes) {
+    for (const [s, e] of holesOf(turn)) {
+      if (isPause([s, e])) {
+        addGap("멈춤", (e - s) / 1000, 0);
+        continue;
+      }
       const before = inTurn.filter((c) => c.e <= s).sort((x, y) => x.e - y.e).pop();
       const label = !before ? (e === turn.e ? "도구 없는 턴" : "턴 시작") : e === turn.e ? "마지막 답변" : `${before.cat} 뒤`;
       addGap(label, (e - s) / 1000, before ? before.size : 0);
@@ -445,11 +485,14 @@ function summarize(events) {
     let row = taskRows.find((r) => r.name === turn.task);
     if (!row) {
       const k = tasks.find((x) => x.name === turn.task);
-      row = { name: turn.task, kind: k ? k.kind : "-", turns: 0, sec: 0, think: 0, tools: 0, fails: 0 };
+      row = { name: turn.task, kind: k ? k.kind : "-", turns: 0, sec: 0, think: 0, tools: 0, fails: 0, pause: 0, output: 0, context: 0 };
       taskRows.push(row);
     }
     row.turns += 1;
     row.sec = r1(row.sec + turn.sec);
+    row.pause = r1(row.pause + turn.pause);
+    row.output += turn.output;
+    row.context = Math.max(row.context, turn.context);
     row.think = r1(row.think + turn.think);
     row.tools = r1(row.tools + turn.tools);
     row.fails += turn.fails;
@@ -462,12 +505,23 @@ function summarize(events) {
   spans.forEach((span, i) => {
     const b = i + 1 < spans.length ? spans[i + 1].at : endMs;
     const own = marks.map((m) => ({ phase: m.phase, at: snap(ms(m.t)) })).filter((m) => m.at >= span.at && m.at < b);
-    const points = [{ phase: "단계 없음", at: span.at }, ...own];
+    // A task that took over the planning before its mark: 계획 until the mark, then 단계 없음 until the first phase.
+    const start = span.marked
+      ? [{ phase: "계획", at: span.at }, { phase: "단계 없음", at: span.marked, implicit: true }]
+      : [{ phase: "단계 없음", at: span.at, implicit: true }];
+    const points = [...start, ...own].sort((x, y) => x.at - y.at);
+    let prev = null;
     points.forEach((p, j) => {
       const q = j + 1 < points.length ? points[j + 1].at : b;
       const sec = r1(overlapMs(working, p.at, q) / 1000);
-      if (j === 0 && sec === 0) return;
-      phases.push({ task: span.name, phase: p.phase, sec, cats: catsIn(p.at, q) });
+      if (p.implicit && sec === 0) return;
+      if (prev && prev.phase === p.phase) {
+        prev.sec = r1(prev.sec + sec);
+        for (const [cat, t] of Object.entries(catsIn(p.at, q))) prev.cats[cat] = r1((prev.cats[cat] || 0) + t);
+        return;
+      }
+      prev = { task: span.name, phase: p.phase, sec, cats: catsIn(p.at, q) };
+      phases.push(prev);
     });
   });
 
@@ -542,6 +596,8 @@ function summarize(events) {
     gateRuns.push({ task: run.task, kind: run.kind, n: seen[key], sec: r1((run.e - run.s) / 1000), prev: prev ? result(prev) : "-", since });
   });
 
+  for (const row of taskRows) row.gates = gateRuns.filter((g) => g.task === row.name).length;
+
   // Expected green against the first CI result marked after the task started (and before the next task).
   const etas = [];
   tasks.forEach((task, i) => {
@@ -566,6 +622,8 @@ function summarize(events) {
     waiting: r1(waiting),
     bgWaiting: r1(bgWaiting),
     remoteWaiting: r1(remoteWaiting),
+    pause: r1(unionMs(pauses) / 1000),
+    restored,
     background,
     gateRuns,
     unfinished: Object.keys(pre).length,
@@ -593,6 +651,27 @@ const top = (cats) =>
     .map(([cat, sec]) => `${cat} ${dur(sec)}`)
     .join(", ") || "-";
 
+const RESTORED = (n) =>
+  `**기록 복원:** 기록 파일이 없어(컨테이너가 바뀌는 등) 대화 기록에서 앞 ${n}턴을 되살렸다 - 그 턴의 게이트 단계와 백그라운드는 없다.`;
+
+// The fixed summary of one task for its merge request and #237: one row, the same columns every time.
+// The person adds only why it took long.
+function summaryTable(s, name) {
+  const named = s.tasks.filter((r) => r.name !== "작업 없음");
+  const row = name ? s.tasks.find((r) => r.name === name) : named[named.length - 1] || s.tasks[s.tasks.length - 1];
+  if (!row) return "기록 없음\n";
+  const record = s.restored ? `복원 ${s.restored}턴` : "온전";
+  return [
+    "| 작업 | 유형 | 턴 | 실작업 시간 | 멈춤 | 게이트 | 출력 토큰 | 최대 맥락 | 기록 |",
+    "|---|---|---|---|---|---|---|---|---|",
+    `| ${row.name} | ${row.kind} | ${row.turns} | ${dur(row.sec)} | ${dur(row.pause || 0)} | ${row.gates || 0} | ` +
+      `${k(row.output || 0)} | ${k(row.context || 0)} | ${record} |`,
+    "",
+    "오래 걸린 이유: ",
+    "",
+  ].join("\n");
+}
+
 const STARTED_BY = { 알림: " (알림)", 원격알림: " (원격)", 훅피드백: " (훅)" };
 
 function format(s) {
@@ -601,13 +680,16 @@ function format(s) {
     `사용자 대기: ${dur(s.waiting)} / 백그라운드 대기: ${dur(s.bgWaiting || 0)} / ` +
       `원격 알림 대기: ${dur(s.remoteWaiting || 0)} / ` +
       `끝나지 않은 도구 호출(거부·중단): ${s.unfinished}`,
+    `멈춤(턴 안에서 도구 없이 ${PAUSE_SEC / 60}분 넘은 공백, 작업 시간에서 뺐다): ${dur(s.pause || 0)}`,
+    ...(s.restored ? ["", RESTORED(s.restored)] : []),
     "",
     "**작업별**",
     "",
-    "| 작업 | 유형 | 턴 | 걸린 시간 | 생각·답변 | 도구 | 실패 |",
-    "|---|---|---|---|---|---|---|",
+    "| 작업 | 유형 | 턴 | 걸린 시간 | 생각·답변 | 도구 | 실패 | 멈춤 |",
+    "|---|---|---|---|---|---|---|---|",
     ...s.tasks.map(
-      (r) => `| ${r.name} | ${r.kind} | ${r.turns} | ${dur(r.sec)} | ${dur(r.think)} | ${dur(r.tools)} | ${r.fails} |`,
+      (r) =>
+        `| ${r.name} | ${r.kind} | ${r.turns} | ${dur(r.sec)} | ${dur(r.think)} | ${dur(r.tools)} | ${r.fails} | ${dur(r.pause || 0)} |`,
     ),
   ];
   if (s.phases.length) {
@@ -790,11 +872,71 @@ function reminder(input, file) {
   return { hookSpecificOutput: { hookEventName: "PostToolUse", additionalContext: REMINDER } };
 }
 
+// The log lives in the checkout, so a new container (the session resumed elsewhere) starts without it while
+// the transcript comes back. Rebuild what the transcript holds: turns with their tokens, tool calls in their
+// categories, and the marks run from Bash. Gate steps and background tasks are not in it and stay lost.
+// `closeLast`: the hook event is a new prompt, so the last restored turn has ended.
+function restore(text, closeLast) {
+  const out = [];
+  let offset = 0;
+  let turn = null; // {lines, last}
+  const stop = () => {
+    if (turn) out.push({ t: turn.last, ev: "Stop", ...turnTokens(turn.lines.join("\n")) });
+    turn = null;
+  };
+  for (const raw of text.split("\n")) {
+    const at = offset;
+    offset += Buffer.byteLength(raw) + 1;
+    let e;
+    try {
+      e = JSON.parse(raw);
+    } catch {
+      continue;
+    }
+    if (!e || e.isSidechain || !e.timestamp || !["user", "assistant"].includes(e.type)) continue;
+    const content = e.message && e.message.content;
+    const blocks = Array.isArray(content) ? content : [];
+    if (e.type === "user" && !e.isMeta && !e.isCompactSummary && !blocks.some((b) => b.type === "tool_result")) {
+      stop();
+      const prompt = typeof content === "string" ? content : blocks.map((b) => b.text || "").join("");
+      out.push({ t: e.timestamp, ev: "UserPromptSubmit", kind: promptKind(prompt), off: at });
+      turn = { lines: [], last: e.timestamp };
+      continue;
+    }
+    if (!turn) continue;
+    turn.lines.push(raw);
+    turn.last = e.timestamp;
+    for (const b of blocks) {
+      if (b.type === "tool_use") {
+        const [cat, ...also] = categories(String(b.name || ""), b.input);
+        out.push({ t: e.timestamp, ev: "PreToolUse", tool: b.name, cat, ...(also.length ? { also } : {}), id: b.id });
+        const command = b.name === "Bash" && b.input ? String(b.input.command || "") : "";
+        for (const m of command.matchAll(/time-log\.cjs\s+mark\s+([^\n;&|]*)/g)) {
+          const args = [...m[1].matchAll(/"([^"]*)"|'([^']*)'|(\S+)/g)].map((x) => x[1] ?? x[2] ?? x[3]);
+          out.push({ t: e.timestamp, ...parseMark(args) });
+        }
+      } else if (b.type === "tool_result") {
+        out.push({ t: e.timestamp, ev: "PostToolUse", id: b.tool_use_id, ok: !b.is_error, size: JSON.stringify(b.content || "").length });
+      }
+    }
+  }
+  if (closeLast) stop();
+  return out;
+}
+
 function hook(input, dir) {
   const line = record(input, new Date().toISOString());
   if (!line) return null;
   const file = logFile(dir, input.session_id);
   const transcript = input.transcript_path;
+  if (!fs.existsSync(file) && transcript && fs.existsSync(transcript) && fs.statSync(transcript).size > 0) {
+    const events = restore(fs.readFileSync(transcript, "utf8"), line.ev === "UserPromptSubmit");
+    const turns = events.filter((e) => e.ev === "UserPromptSubmit").length;
+    if (turns) {
+      for (const e of events) append(file, e);
+      append(file, { t: line.t, ev: "LogStart", restored: turns });
+    }
+  }
   if (line.ev === "UserPromptSubmit" && transcript && fs.existsSync(transcript)) {
     line.off = fs.statSync(transcript).size;
     // A prompt while the last turn has no Stop yet: that turn is cut here, keep its tokens on this line.
@@ -835,6 +977,11 @@ function main(argv, env) {
     append(latestLog(dir) || logFile(dir, "manual"), line);
     return;
   }
+  if (argv[0] === "summary") {
+    const file = latestLog(dir);
+    process.stdout.write(file ? summaryTable(summarize(readLog(file)), argv.slice(1).join(" ")) : "기록 없음\n");
+    return;
+  }
   if (argv[0] === "report") {
     const file = argv[1] || latestLog(dir);
     process.stdout.write(file ? format(summarize(readLog(file))) : "기록 없음\n");
@@ -869,6 +1016,8 @@ module.exports = {
   eta,
   summarize,
   format,
+  summaryTable,
+  restore,
   dur,
   logFile,
   latestLog,

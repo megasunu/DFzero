@@ -202,6 +202,7 @@ test("summarize: turns with their task, tool time and thinking time", () => {
       sec: 40,
       tools: 4 + 20, // 2..6 counted once although two calls ran at once, then 10..30
       think: 16,
+      pause: 0,
       output: 300,
       context: 50000,
       task: "#1 상점",
@@ -216,6 +217,7 @@ test("summarize: turns with their task, tool time and thinking time", () => {
       sec: 10,
       tools: 2,
       think: 8,
+      pause: 0,
       output: 20,
       context: 60000,
       task: "#2 전투",
@@ -233,8 +235,8 @@ test("summarize: categories, tasks, gate steps and phases", () => {
   const s = t.summarize(EVENTS);
   assert.deepStrictEqual(s.categories["전체 게이트"], { count: 1, fails: 1, sec: 20 });
   assert.deepStrictEqual(s.tasks, [
-    { name: "#1 상점", kind: "기능", turns: 1, sec: 40, think: 16, tools: 24, fails: 1 },
-    { name: "#2 전투", kind: "버그", turns: 1, sec: 10, think: 8, tools: 2, fails: 0 },
+    { name: "#1 상점", kind: "기능", turns: 1, sec: 40, think: 16, tools: 24, fails: 1, pause: 0, output: 300, context: 50000, gates: 1 },
+    { name: "#2 전투", kind: "버그", turns: 1, sec: 10, think: 8, tools: 2, fails: 0, pause: 0, output: 20, context: 60000, gates: 0 },
   ]);
   assert.deepStrictEqual(s.gate, { pytest: { count: 1, fails: 1, sec: 7.5 } });
 });
@@ -714,4 +716,188 @@ test("mark 작업 prints and keeps the expected green", () => {
     JSON.parse(fs.readFileSync(path.join(dir, ".claude", "time-log", f), "utf8")),
   );
   assert.strictEqual(Date.parse(line.eta) - Date.parse(line.t), 910 * 1000);
+});
+
+test("summarize: a gap over 10 minutes with no tool is 멈춤, out of the working time; a shorter one is thinking", () => {
+  const s = t.summarize([
+    { t: at(0), ev: "UserPromptSubmit" },
+    { t: at(1), ev: "Task", kind: "버그", name: "#5 멈춤" },
+    { t: at(10), ev: "PreToolUse", tool: "Read", cat: "파일 읽기", id: "a" },
+    { t: at(20), ev: "PostToolUse", id: "a", ok: true },
+    { t: at(920), ev: "PreToolUse", tool: "Read", cat: "파일 읽기", id: "b" }, // 900 s later: a usage limit
+    { t: at(930), ev: "PostToolUse", id: "b", ok: true },
+    { t: at(1470), ev: "Stop", output: 5, context: 9 }, // 540 s: long thinking, not a stop
+  ]);
+  assert.deepStrictEqual([s.turns[0].sec, s.turns[0].pause, s.turns[0].tools, s.turns[0].think], [570, 900, 20, 550]);
+  assert.strictEqual(s.pause, 900);
+  assert.deepStrictEqual(s.gaps["멈춤"], { count: 1, sec: 900, max: 900, size: 0 });
+  assert.strictEqual(s.gaps["마지막 답변"].sec, 540);
+  assert.deepStrictEqual(
+    s.tasks.map((r) => [r.name, r.sec, r.pause]),
+    [["#5 멈춤", 570, 900]],
+  );
+  // phases count working time only
+  assert.strictEqual(s.phases.reduce((sum, p) => sum + p.sec, 0), 570);
+  assert.match(t.format(s), /멈춤\(턴 안에서 도구 없이 10분 넘은 공백, 작업 시간에서 뺐다\): 15분 0초/);
+});
+
+test("summarize: a late task mark takes over the planning from the first person's message while no task is open", () => {
+  const s = t.summarize([
+    { t: at(0), ev: "UserPromptSubmit", kind: "사람" }, // planning turn, no mark yet
+    { t: at(5), ev: "PreToolUse", tool: "Read", cat: "파일 읽기", id: "a" },
+    { t: at(15), ev: "PostToolUse", id: "a", ok: true },
+    { t: at(30), ev: "Stop" },
+    { t: at(100), ev: "UserPromptSubmit", kind: "사람" },
+    { t: at(101), ev: "Task", kind: "기능", name: "#1 앞" },
+    { t: at(102), ev: "Mark", phase: "구현" },
+    { t: at(103), ev: "PreToolUse", tool: "Edit", cat: "편집", id: "e" },
+    { t: at(110), ev: "PostToolUse", id: "e", ok: true },
+    { t: at(140), ev: "Mark", phase: "병합요청" },
+    { t: at(150), ev: "Stop" },
+    { t: at(200), ev: "UserPromptSubmit", kind: "원격알림" }, // CI after the merge request: still #1
+    { t: at(210), ev: "Stop" },
+    { t: at(300), ev: "UserPromptSubmit", kind: "사람" }, // the next task's planning starts here
+    { t: at(320), ev: "Stop" },
+    { t: at(400), ev: "UserPromptSubmit", kind: "사람" },
+    { t: at(401), ev: "PreToolUse", tool: "Read", cat: "파일 읽기", id: "b" },
+    { t: at(411), ev: "PostToolUse", id: "b", ok: true },
+    { t: at(412), ev: "Task", kind: "버그", name: "#2 뒤" }, // after work in the turn
+    { t: at(420), ev: "Mark", phase: "구현" },
+    { t: at(430), ev: "Stop" },
+  ]);
+  assert.deepStrictEqual(
+    s.turns.map((r) => [r.n, r.task]),
+    [[1, "#1 앞"], [2, "#1 앞"], [3, "#1 앞"], [4, "#2 뒤"], [5, "#2 뒤"]],
+  );
+  assert.deepStrictEqual(
+    s.phases.map((p) => [p.task, p.phase, p.sec]),
+    [
+      ["#1 앞", "계획", 30],
+      ["#1 앞", "구현", 40],
+      ["#1 앞", "병합요청", 20],
+      ["#2 뒤", "계획", 32],
+      ["#2 뒤", "단계 없음", 8],
+      ["#2 뒤", "구현", 10],
+    ],
+  );
+});
+
+test("summarize: a task mark while the last task is still open does not take over its time", () => {
+  const s = t.summarize([
+    { t: at(0), ev: "UserPromptSubmit", kind: "사람" },
+    { t: at(1), ev: "Task", kind: "기능", name: "#1" },
+    { t: at(10), ev: "Stop" },
+    { t: at(20), ev: "UserPromptSubmit", kind: "사람" },
+    { t: at(25), ev: "PreToolUse", tool: "Read", cat: "파일 읽기", id: "a" },
+    { t: at(30), ev: "PostToolUse", id: "a", ok: true },
+    { t: at(31), ev: "Task", kind: "버그", name: "#2" },
+    { t: at(40), ev: "Stop" },
+  ]);
+  assert.deepStrictEqual(
+    s.turns.map((r) => [r.n, r.task, r.sec]),
+    [[1, "#1", 10], ["2-1", "#1", 11], ["2-2", "#2", 9]],
+  );
+});
+
+test("parseMark: a kind with stray punctuation is the kind, an unknown one is 기타", () => {
+  assert.strictEqual(t.parseMark(["작업", "기능,", "#1"]).kind, "기능");
+  assert.strictEqual(t.parseMark(["작업", "기능)", "#1"]).kind, "기능");
+  assert.strictEqual(t.parseMark(["작업", "잡일", "#1"]).kind, "기타");
+});
+
+test("summaryTable: one fixed row for the last task with tokens, the largest context and gate runs", () => {
+  const s = t.summarize([
+    { t: at(0), ev: "UserPromptSubmit" },
+    { t: at(1), ev: "Task", kind: "기능", name: "#7 표" },
+    { t: at(2), ev: "PreToolUse", tool: "Bash", cat: "전체 게이트", id: "g" },
+    { t: at(5), ev: "GateStep", step: "pytest(빠른)", sec: 3, ok: true },
+    { t: at(6), ev: "PostToolUse", id: "g", ok: true },
+    { t: at(10), ev: "Stop", output: 1500, context: 80000 },
+    { t: at(20), ev: "UserPromptSubmit" },
+    { t: at(30), ev: "Stop", output: 700, context: 120000 },
+  ]);
+  assert.strictEqual(
+    t.summaryTable(s),
+    [
+      "| 작업 | 유형 | 턴 | 실작업 시간 | 멈춤 | 게이트 | 출력 토큰 | 최대 맥락 | 기록 |",
+      "|---|---|---|---|---|---|---|---|---|",
+      "| #7 표 | 기능 | 2 | 20초 | 0초 | 1 | 2k | 120k | 온전 |",
+      "",
+      "오래 걸린 이유: ",
+      "",
+    ].join("\n"),
+  );
+  assert.strictEqual(t.summaryTable(s, "없는 작업"), "기록 없음\n");
+});
+
+const line = (o) => JSON.stringify(o);
+const TRANSCRIPT = [
+  line({ type: "queue-operation", timestamp: at(0) }),
+  line({ type: "user", timestamp: at(0), message: { content: "고쳐 주세요" } }),
+  line({
+    type: "assistant",
+    timestamp: at(5),
+    message: {
+      id: "m1",
+      usage: { input_tokens: 10, output_tokens: 30 },
+      content: [
+        {
+          type: "tool_use",
+          id: "u1",
+          name: "Bash",
+          input: { command: 'node .claude/hooks/time-log.cjs mark 작업 버그 "#9 끊김"; node .claude/hooks/time-log.cjs mark 계획' },
+        },
+      ],
+    },
+  }),
+  line({ type: "user", timestamp: at(8), message: { content: [{ type: "tool_result", tool_use_id: "u1", content: "ok" }] } }),
+  line({ type: "user", timestamp: at(9), isMeta: true, message: { content: "meta" } }),
+  line({ type: "assistant", timestamp: at(20), isSidechain: true, message: { content: [{ type: "text", text: "x" }] } }),
+  line({ type: "assistant", timestamp: at(12), message: { id: "m2", usage: { input_tokens: 50, output_tokens: 7 }, content: [] } }),
+  line({ type: "user", timestamp: at(100), message: { content: "<task-notification><task-id>b1</task-id></task-notification>" } }),
+  line({ type: "assistant", timestamp: at(104), message: { id: "m3", usage: { input_tokens: 60, output_tokens: 2 }, content: [] } }),
+].join("\n");
+
+test("restore: turns, tool calls and marks come back from the transcript, never the prompt text", () => {
+  const events = t.restore(TRANSCRIPT + "\n", true);
+  assert.deepStrictEqual(
+    events.map((e) => [e.ev, e.t]),
+    [
+      ["UserPromptSubmit", at(0)],
+      ["PreToolUse", at(5)],
+      ["Task", at(5)],
+      ["Mark", at(5)],
+      ["PostToolUse", at(8)],
+      ["Stop", at(12)],
+      ["UserPromptSubmit", at(100)],
+      ["Stop", at(104)],
+    ],
+  );
+  assert.deepStrictEqual([events[0].kind, events[6].kind], ["사람", "알림"]);
+  assert.strictEqual(events[0].off, TRANSCRIPT.indexOf("\n") + 1);
+  assert.deepStrictEqual([events[2].kind, events[2].name, events[3].phase], ["버그", "#9 끊김", "계획"]);
+  assert.strictEqual(events[1].cat, t.classify("Bash", { command: "node .claude/hooks/time-log.cjs mark 계획" }));
+  assert.deepStrictEqual([events[5].output, events[5].context], [37, 50]);
+  assert.ok(!JSON.stringify(events).includes("고쳐 주세요"));
+  // mid-turn: the last turn is still going, no Stop for it
+  assert.notStrictEqual(t.restore(TRANSCRIPT, false).pop().ev, "Stop");
+});
+
+test("end to end: a session whose log is gone (new container) restores it from the transcript and says so", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "time-log-"));
+  const transcript = path.join(dir, "t.jsonl");
+  fs.writeFileSync(transcript, TRANSCRIPT + "\n");
+  const env = { ...process.env, CLAUDE_PROJECT_DIR: dir };
+  const run = (args, input) =>
+    execFileSync("node", [HOOK, ...args], { env, input: input ? JSON.stringify(input) : "" }).toString();
+  run([], { session_id: "s2", transcript_path: transcript, hook_event_name: "UserPromptSubmit", prompt: "다음" });
+  const file = path.join(dir, ".claude", "time-log", "s2.jsonl");
+  const evs = fs.readFileSync(file, "utf8").trim().split("\n").map((l) => JSON.parse(l)).map((e) => e.ev);
+  assert.deepStrictEqual(evs.slice(-3), ["Stop", "LogStart", "UserPromptSubmit"]);
+  assert.match(run(["report"]), /기록 복원:.*앞 2턴/);
+  assert.match(run(["summary"]), /\| #9 끊김 \| 버그 \| 3 \| .* \| 복원 2턴 \|/);
+  // the next event finds the log and restores nothing again
+  run([], { session_id: "s2", transcript_path: transcript, hook_event_name: "Stop" });
+  const again = fs.readFileSync(file, "utf8").trim().split("\n").map((l) => JSON.parse(l));
+  assert.strictEqual(again.filter((e) => e.ev === "LogStart").length, 1);
 });
