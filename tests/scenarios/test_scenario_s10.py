@@ -8,6 +8,7 @@
 - 포켓몬 날씨 실전 - 잔비/가뭄이 실제 전투에서 이어진다 (docs/scenarios.md).
 - 제아봉침 실전 - 퍽 획득부터 시한부 사망, 휴식 뒤 다음 전투까지 이어진다 (docs/scenarios.md).
 - 트리거형 퍽 특성 실전 - 퍽으로 얻은 호신연격·정밀한공격·이중극점이 실제 전투에서 발동한다 (docs/scenarios.md).
+- 게이볼그 실전 - 거너 퍽 게이볼그 파일럿과 인형 게이볼그가 실제 전투에서 이어진다 (docs/scenarios.md, #909).
 """
 
 import pytest
@@ -672,3 +673,122 @@ def test_S10_잔비_엘리멘탈마스터_실전(golden, monkeypatch):
             break
     assert sum(b.get("비_바로", 0) for b in 전투들) >= 2, 전투들
     golden("scenario_S10_drizzle_elemental", 전투들)
+
+
+# ======================================================================
+# S10 게이볼그 실전 - 거너 퍽 게이볼그 파일럿과 인형 게이볼그가 실제 전투에서 이어진다 (docs/scenarios.md, #909).
+#
+# 거너 4인 파티를 레벨 20까지 키우며(레인저) 18->19 퍽획득(4차수)에서 모두 "게이볼그 파일럿"을 고르고 부위는 왼팔·오른팔·
+# 왼발·오른발 하나씩(그 밖은 무작위). 시가브·힐가브를 레벨 20으로 불러, 게이볼그가 파티에 없으면 첫 조종사 차례에
+# '게이볼그 호출'을 쓰고 [자동전투]로 **실제로** 치른다. 조종사 차례의 부위 패턴 넷과 게이볼그 차례의 합체 패턴(펀치·가시창)이
+# 다 나올 때까지(최대 10번) 진행한다. 조종사는 탑승 중 일반공격을 하지 않는다. 규칙의 값은
+# tests/jobs/test_perk_gaebolg.py가 본다.
+# ======================================================================
+
+시드_게이볼그 = 0
+부위_게이볼그 = [
+    "게이볼그의 왼팔",
+    "게이볼그의 오른팔",
+    "게이볼그의 왼발",
+    "게이볼그의 오른발",
+]
+
+
+@pytest.mark.scenario("S10")
+def test_S10_게이볼그_실전(golden, monkeypatch):
+    scenario.시드(시드_게이볼그)
+    상태 = support.새게임([("", "거너")] * 4)
+    파티 = 상태["파티"]["파티원"]
+    원래 = support.퍽_선택값
+
+    def 퍽_선택값(캐릭터, 이름, 정의, 난수=None):
+        선택 = 원래(캐릭터, 이름, 정의, 난수)
+        if 이름 == "게이볼그 파일럿":
+            선택["선택특성"] = 부위_게이볼그[파티.index(캐릭터)]
+        return 선택
+
+    monkeypatch.setattr(support, "퍽_선택값", 퍽_선택값)
+    for 캐릭터 in 파티:
+        scenario.성장(
+            상태,
+            캐릭터,
+            20,
+            전직="레인저",
+            퍽고르기=lambda c, 후보: next(
+                ((n, d) for n, d in 후보 if n == "게이볼그 파일럿"),
+                scenario.아무거나(후보),
+            ),
+        )
+        assert 부위_게이볼그[파티.index(캐릭터)] in 캐릭터["보유특성"]
+        assert "게이볼그 호출" in 캐릭터["보유스킬"]
+    gf.파티_최대치로_회복(상태)
+
+    패턴들 = set(common_names.게이볼그_부위패턴.values()) | set(
+        common_names.게이볼그_합체패턴
+    )
+    전투들 = []
+    for 번 in range(1, 11):
+        gf.전투_시작(상태, ["시가브", "힐가브", "시가브", "힐가브"], 레벨=20, 차수=3)
+        support.반응_처리(상태)
+        전투상태 = 상태["전투상태"]
+        조종사이름 = {p["이름"] for p in gf.아군_목록(상태) if traits.게이볼그_부위(p)}
+        기록 = {"번": 번, "조종": [], "게이볼그": []}
+        for _ in range(400):
+            if gf.전투_종료됨(상태):
+                break
+            p = gf.현재_턴_참가자(상태)
+            if (
+                gf.아군_차례인가(상태)
+                and traits.게이볼그_기체(전투상태) is None
+                and gf.스킬_사용_가능여부(상태, p, "게이볼그 호출")[0]
+            ):
+                gf.아군_스킬사용(상태, "게이볼그 호출")
+                기체 = traits.게이볼그_기체(전투상태)
+                assert 기체["원본"]["조종사수"] == 4
+                assert "대 괴수 거대로봇 : 완전체" in 기체["원본"]["보유특성"]
+            if gf.아군_차례인가(상태):
+                gf.자동전투_한_턴(상태)
+            else:
+                gf.턴_넘기기(상태)
+        else:
+            raise AssertionError("전투가 끝나지 않았다")
+        로그 = [e for e in 전투상태["로그"] if isinstance(e, dict)]
+        기록["조종"] = [
+            e["행동"].split(" - ")[1]
+            for e in 로그
+            if str(e.get("행동", "")).startswith("게이볼그 조종 - ")
+        ]
+        기록["게이볼그"] = [
+            e["스킬"] for e in 로그 if e.get("공격자") == "게이볼그" and "스킬" in e
+        ]
+        assert set(기록["게이볼그"]) <= 패턴들
+        # 탑승 중인 조종사는 일반공격을 하지 않는다(게이볼그가 이 전투 내내 있으면)
+        if traits.게이볼그_기체(전투상태) is not None and 기록["조종"]:
+            탑승뒤 = 로그[
+                로그.index(
+                    next(e for e in 로그 if "게이볼그 조종" in str(e.get("행동", "")))
+                ) :
+            ]
+            assert not any(
+                e.get("종류") == "일반공격" and e.get("공격자") in 조종사이름
+                for e in 탑승뒤
+            )
+        기록["종료"] = gf.전투_결과_정리(상태)
+        assert 기록["종료"] == "아군승리", 기록
+        전투들.append(기록)
+        gf.파티_최대치로_회복(상태)
+        조종 = {n for b in 전투들 for n in b["조종"]}
+        합체 = {n for b in 전투들 for n in b["게이볼그"]} & set(
+            common_names.게이볼그_합체패턴
+        )
+        if 조종 == set(common_names.게이볼그_부위패턴.values()) and 합체 == set(
+            common_names.게이볼그_합체패턴
+        ):
+            break
+    assert {n for b in 전투들 for n in b["조종"]} == set(
+        common_names.게이볼그_부위패턴.values()
+    ), 전투들
+    assert {n for b in 전투들 for n in b["게이볼그"]} >= set(
+        common_names.게이볼그_합체패턴
+    ), 전투들
+    golden("scenario_S10_gaebolg", 전투들)
