@@ -289,7 +289,7 @@ def 파티_상태(구성, 시드=0, 고정퍽=None):
     gf, scenario, support, rng = 게임()
     rng.시드(1)
     R = random.Random(f"퍽:{시드}")
-    상태 = support.새게임([("", 직업) for 직업, _ in 구성])
+    상태 = support.모의전투_새게임([("", 직업) for 직업, _ in 구성])
     for i, (c, (_, 전직)) in enumerate(zip(상태["파티"]["파티원"], 구성)):
         종류 = scenario.전직_추천무기[전직]
         시작종류 = gf.캐릭터_장착아이템(상태, c, "무기")["타입"]
