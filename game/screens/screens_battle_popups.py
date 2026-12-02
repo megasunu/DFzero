@@ -329,3 +329,40 @@ class _행동선택팝업(Popup):
     def _취소(self):
         self.dismiss(animation=False)
         self._취소콜백()
+
+
+class _탑승패턴팝업(Popup):
+    """게이볼그에 탑승한 조종사 차례의 팝업 - 게이볼그 패턴 6개(자기 부위가 아닌 패턴은 누를 수 없다)와
+    맨 아래 [턴 종료]. 패턴을 고르면 대상 고르기로 넘어간다(전투화면._탑승_패턴_고름)."""
+
+    def __init__(self, 선택지, 선택콜백, 턴종료콜백, **kwargs):
+        self._선택콜백 = 선택콜백
+        self._턴종료콜백 = 턴종료콜백
+
+        목록 = BoxLayout(orientation="vertical", spacing=dp(6), padding=dp(6))
+        self.패턴버튼 = {}
+        for 번호, (패턴, 가능) in enumerate(선택지, 1):
+            버튼 = Button(text=f"{번호}. {패턴}", disabled=not 가능)
+            버튼.bind(on_release=lambda inst, p=패턴: self._선택(p))
+            목록.add_widget(버튼)
+            self.패턴버튼[패턴] = 버튼
+        종료버튼 = Button(
+            text="턴 종료", background_normal="", background_color=(0.3, 0.31, 0.35, 1)
+        )
+        뒤로키_버튼(종료버튼)
+        종료버튼.bind(on_release=lambda *_: self._턴종료())
+        목록.add_widget(종료버튼)
+
+        kwargs.setdefault("title", "게이볼그 조종")
+        kwargs.setdefault("size_hint", (0.7, None))
+        kwargs.setdefault("height", dp(110 + 54 * (len(선택지) + 1)))
+        kwargs.setdefault("auto_dismiss", False)
+        super().__init__(content=목록, **kwargs)
+
+    def _선택(self, 패턴):
+        self.dismiss(animation=False)
+        self._선택콜백(패턴)
+
+    def _턴종료(self):
+        self.dismiss(animation=False)
+        self._턴종료콜백()
