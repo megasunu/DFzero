@@ -19,7 +19,7 @@ game/system/       전투, 스킬, 장비, 세이브 등 게임 로직
   skill/             스킬 실행 엔진 모듈 7개(skill_grant -> usage/target -> apply -> attack -> run -> turn, 아래로만).
                      쓰는 쪽은 `game.system.skill_system`(재수출 창구)을 부른다
   item/              아이템 시스템 - 장비·상점·전리품·강화·마법부여·봉인·해체·연금술(*_system.py 8개, 목록은 item/__init__.py)
-game/system/rng.py 모든 무작위의 출처 - 용도별 흐름(주사위/확률/대상/던전/보상/칭호/대화). 전역 random을 직접 쓰지 않는다
+game/system/rng.py 모든 무작위의 출처 - 용도별 흐름(주사위/확률/대상/던전/보상/칭호/대화/자동전투). 전역 random을 직접 쓰지 않는다
 game/data/         직업, 몬스터, 맵, 아이템 데이터(파이썬 딕셔너리)
   common_names.py    여러 계층이 같이 쓰는 이름 목록·표(속성, 연출 모양, 행동자원 ...) - 새로 반복하지 말고 여기서 가져다 쓴다
   enchant/           마법부여 - 부위 구역별 enchant_01~04(무기/방어구/악세서리/특수장비) + 양식 enchant_00_format.py.
