@@ -9,6 +9,8 @@ from tools.smoke.common import (
     _찍기,
     _차례,
     _팝업_닫기,
+    _팝업_버튼,
+    _팝업글,
     _팝업수,
     결과,
 )
@@ -353,7 +355,15 @@ class 직업스킬단계:
             대상 = [b for b in _대상버튼들() if b.text.startswith("고블린")]
             assert 대상, [b.text for b in _대상버튼들()]
             대상[0].trigger_action(duration=0)
-            yield 0.8
+            # 패턴과 이어지는 적 차례는 작업 스레드에서 돈다 - 엔진이 멈출 때까지 기다린다(기다리지 않으면 느린 CI에서
+            # 다음 단계가 시작된 뒤에도 이 전투가 굴림을 써 축염포 단계가 깨졌다). 적 차례의 반응 팝업은 쓰지 않는다
+            for _ in range(50):
+                if not 전투._엔진중:
+                    break
+                if "사용 안 함" in _팝업글():
+                    _팝업_버튼("사용 안 함").dispatch("on_release")
+                yield 0.2
+            assert not 전투._엔진중, _팝업글()
             assert any(
                 항목.get("스킬") == "레프트 잽" and 항목.get("공격자") == "게이볼그"
                 for 항목 in 전투상태["로그"]
