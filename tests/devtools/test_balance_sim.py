@@ -253,3 +253,33 @@ def test_모의전투에서는_레벨_13_스킬을_쓸_수_있다():
 
     assert 쓸_수_있나(support.모의전투_새게임([("", "거너")]))
     assert not 쓸_수_있나(support.새게임([("", "거너")]))  # 테스트의 새 게임은 그대로
+
+
+def test_측정_파티는_전직마다_정한_전투_스타일을_고른다():
+    """목록 맨 위(강타)만 고르면 측정이 강타에 치우친다 - 측정 파티는 scenario.전직_전투스타일을 따른다."""
+    import scenario
+    import support
+
+    구성 = [
+        ("귀검사", "웨펀마스터"),
+        ("마법사", "엘리멘탈마스터"),
+        ("프리스트", "크루세이더"),
+    ]
+    상태 = bs.파티_상태(구성)
+    for c, (_, 전직) in zip(상태["파티"]["파티원"], 구성):
+        assert c["스타일"] == scenario.전직_전투스타일[전직], 전직
+        assert c["스타일"] in c["보유특성"], 전직
+
+    상태 = support.새게임([("", "격투가")])
+    scenario.측정_파티_준비(상태, 10, 전직={"격투가": "그래플러"})
+    assert 상태["파티"]["파티원"][0]["스타일"] == "철벽"
+
+
+def test_측정_전투스타일_표는_모든_전직을_덮고_효과가_있는_스타일만_쓴다():
+    import scenario
+    from game.data.job_level import job_level_000x_style as 스타일
+
+    assert set(scenario.전직_전투스타일) == set(scenario.전직_추천무기)
+    고른것 = set(scenario.전직_전투스타일.values())
+    assert 고른것 <= set(스타일.전투스타일) - {"노력", "수호", "은밀"}
+    assert len(고른것) >= 5  # 한두 스타일에 몰리지 않는다
