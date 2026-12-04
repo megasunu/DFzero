@@ -42,6 +42,7 @@ from game.data.monster.monster_race_expeller import 몬스터목록 as _익스�
 from game.data.monster.monster_race_etc import 몬스터목록 as _기타몬스터
 from game.data.monster.monster_race_spirit import 몬스터목록 as _정령몬스터
 from game.data.monster.monster_race_human import 몬스터목록 as _인간몬스터
+from game.data.monster.monster_race_puppeteer import 몬스터목록 as _인형사몬스터
 from game.data.monster.monster_race_lugaru import 몬스터목록 as _루가루몬스터
 from game.data.monster.monster_race_spacefish import 몬스터목록 as _공어몬스터
 from game.data.monster.monster_race_tau import 몬스터목록 as _타우몬스터
@@ -77,6 +78,7 @@ _몬스터파일목록 = [
     ("monster_race_tau", _타우몬스터),
     ("monster_race_lugaru", _루가루몬스터),
     ("monster_race_human", _인간몬스터),
+    ("monster_race_puppeteer", _인형사몬스터),
     ("monster_race_zombie", _좀비몬스터),
     ("monster_race_dragon", _용족몬스터),
     ("monster_race_golem", _골렘몬스터),
