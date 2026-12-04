@@ -103,6 +103,7 @@ class 스모크앱(
         yield from self._단계_설정(매니저)
         yield from self._단계_화면_배치(상태, 매니저)
         yield from self._단계_던전목록(상태, 매니저)
+        yield from self._단계_베히모스_마을(상태, 매니저)
         yield from self._단계_던전_스킬(상태, 매니저)
         yield from self._단계_마을_전환스킬(상태, 매니저)
         yield from self._단계_마을_NPC(상태, 매니저)

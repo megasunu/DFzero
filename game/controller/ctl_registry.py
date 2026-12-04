@@ -49,6 +49,7 @@ from game.data.monster.monster_race_zombie import 몬스터목록 as _좀비몬�
 from game.data.town.town_01A_T01_Elvengard import 마을정보 as _엘븐가드
 from game.data.town.town_01A_T02_hendonmyre import 마을정보 as _헨돈마이어
 from game.data.town.town_02A_T03_westcoast import 마을정보 as _웨스트코스트
+from game.data.town.town_02A_T04_behemoth import 마을정보 as _베히모스
 
 __all__ = [
     "_몬스터파일목록",
@@ -243,6 +244,7 @@ for _직업정보 in 직업_레지스트리.values():
     "town_01A_T01_Elvengard": _엘븐가드,
     "town_01A_T02_hendonmyre": _헨돈마이어,
     "town_02A_T03_westcoast": _웨스트코스트,
+    "town_02A_T04_behemoth": _베히모스,
 }
 
 

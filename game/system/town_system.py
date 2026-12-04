@@ -22,13 +22,15 @@
 #   "엘븐가드")을 그대로 쓴다 - town_XX.py 파일 자체는 자기 파일명을
 #   모르고 "마을명" 필드만 갖고 있어서다.
 # - 기본_마을목록()은 지금 존재하는 마을 파일(town_01A_T01_Elvengard.py,
-#   town_01A_T02_hendonmyre.py, town_02A_T03_westcoast.py)을 담는다. 이 프로젝트는 아직 여러 파일에
+#   town_01A_T02_hendonmyre.py, town_02A_T03_westcoast.py,
+#   town_02A_T04_behemoth.py)을 담는다. 이 프로젝트는 아직 여러 파일에
 #   흩어진 데이터를 자동 스캔해서 모으는 레지스트리 패턴이 없어서, 새 마을
 #   파일이 추가되면 이 함수에도 손으로 import/등록을 추가해야 한다.
 
 from game.data.town.town_01A_T01_Elvengard import 마을정보 as _엘븐가드
 from game.data.town.town_01A_T02_hendonmyre import 마을정보 as _헨돈마이어
 from game.data.town.town_02A_T03_westcoast import 마을정보 as _웨스트코스트
+from game.data.town.town_02A_T04_behemoth import 마을정보 as _베히모스
 
 _시작_마을명 = "엘븐가드"  # 기본_마을목록() 중 "개방조건"이 None인 시작 마을
 
@@ -44,6 +46,10 @@ def 개방조건만족(마을정보, 진행도):
 
     if 조건["타입"] == "던전클리어":
         return 조건["대상"] in 진행도.get("클리어한던전", set())
+
+    if 조건["타입"] == "오브젝트클리어":
+        던전파일명, 좌표 = 조건["대상"]
+        return 오브젝트_클리어됨(진행도, 던전파일명, tuple(좌표))
 
     # 아직 정의되지 않은 타입
     return False
@@ -99,7 +105,7 @@ def 기본_마을목록():
     """현재 게임에 존재하는 마을정보 전체 목록. 새 마을 파일이 추가되면
     이 함수에도 import + 리스트 추가를 손으로 해줘야 한다(위 모듈
     설명 참고)."""
-    return [_엘븐가드, _헨돈마이어, _웨스트코스트]
+    return [_엘븐가드, _헨돈마이어, _웨스트코스트, _베히모스]
 
 
 def 새_진행도():
