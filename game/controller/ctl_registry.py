@@ -34,6 +34,7 @@ from game.data.dungeon.dungeon_02A_D17_floating_castle import 맵정보 as _부�
 from game.data.job_level.job_level_000x_style import 전투스타일
 from game.data.monster.monster_ability import 특성목록 as _몬스터특성
 from game.data.monster.monster_defaults import 몬스터_기본값
+from game.data.monster.monster_race_apc import 몬스터목록 as _APC몬스터
 from game.data.monster.monster_race_dragon import 몬스터목록 as _용족몬스터
 from game.data.monster.monster_race_goblin import 몬스터목록 as _고블린몬스터
 from game.data.monster.monster_race_golem import 몬스터목록 as _골렘몬스터
@@ -83,6 +84,7 @@ _몬스터파일목록 = [
     ("monster_race_spacefish", _공어몬스터),
     ("monster_race_spirit", _정령몬스터),
     ("monster_race_etc", _기타몬스터),
+    ("monster_race_apc", _APC몬스터),
     ("monster_race_test", _시험몬스터),
 ]
 
