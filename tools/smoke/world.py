@@ -630,6 +630,57 @@ class 세계단계:
             진행도["현재마을"], 진행도["클리어한던전"], 상태["던전상태"] = 원래
             매니저.current = "마을"
 
+    def _단계_베히모스_마을(self, 상태, 매니저):
+        """[마을 이동]: 베히모스는 부유성 9번 방 보스(3,1)를 깨야 목록에 뜬다(1번 방만으로는 안 뜸) ->
+        누르면 그림 없는 마을 화면 -> [던전이동] 목록은 비어 있다는 안내."""
+        부유성 = "dungeon_02A_D17_floating_castle"
+        진행도 = 상태["진행도"]
+        원래 = (
+            진행도["현재마을"],
+            set(진행도["클리어한던전"]),
+            set(진행도.get("클리어한오브젝트", set())),
+        )
+        이동 = 매니저.get_screen("마을이동목록")
+
+        def 마을들():
+            return [w.text for w in 이동.목록틀.children if isinstance(w, Button)]
+
+        try:
+            진행도["현재마을"] = "웨스트코스트"
+            진행도["클리어한던전"].add(부유성)
+            진행도.setdefault("클리어한오브젝트", set()).add((부유성, (3, 41)))
+            매니저.current = "마을이동목록"
+            yield 0.3
+            assert "베히모스" not in 마을들(), 마을들()
+            진행도["클리어한오브젝트"].add((부유성, (3, 1)))
+            이동.갱신()
+            yield 0.3
+            assert "베히모스" in 마을들(), 마을들()
+            _찍기("town_move_behemoth")
+            next(
+                w for w in 이동.목록틀.children if getattr(w, "text", "") == "베히모스"
+            ).dispatch("on_release")
+            yield 0.4
+            assert 매니저.current == "마을", 매니저.current
+            assert 진행도["현재마을"] == "베히모스", 진행도["현재마을"]
+            assert 매니저.current_screen.배경그림.source == ""  # 그림 미정
+            _찍기("town_behemoth")
+            매니저.current = "던전목록"
+            yield 0.3
+            목록화면 = 매니저.current_screen
+            assert 목록화면.안내라벨.text == "이 마을에서 갈 수 있는 던전이 없습니다."
+            assert not [w for w in 목록화면.목록틀.children if hasattr(w, "던전파일명")]
+            결과["단계"].append(
+                "베히모스 마을 - 부유성 9번 방 보스 뒤에만 마을 이동 목록에, 그림 없는 마을 화면, 빈 던전 목록 안내"
+            )
+        finally:
+            (
+                진행도["현재마을"],
+                진행도["클리어한던전"],
+                진행도["클리어한오브젝트"],
+            ) = 원래
+            매니저.current = "마을"
+
     def _단계_던전_스킬(self, 상태, 매니저):
         """던전 화면 [스킬](유루캠 "던전 캠핑"): 방향판 오른쪽 아래 칸.
         팝업 줄 "이름 - 스킬 남은/최대 MP n"을 누르면 파티 HP가 최대가 되고(쓰러진 파티원도), 다시 열면
