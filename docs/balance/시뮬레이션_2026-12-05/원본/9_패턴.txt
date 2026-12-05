@@ -1,0 +1,7 @@
+Traceback (most recent call last):
+  File "<stdin>", line 4, in <module>
+ValueError: invalid literal for int() with base 10: '$남은'
+웨펀마스터	완료
+소울브링어	완료
+버서커	완료
+아수라	완료
