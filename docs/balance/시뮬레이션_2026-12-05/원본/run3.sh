@@ -3,11 +3,11 @@
 cd /home/user/DFzero
 S=/tmp/claude-0/s/248976343306/scratchpad/sim; O=$S/out; L=$O/진행.log
 t(){ echo "$(date -u +%H:%M:%S) $*" >> $L; }
-while pgrep -f run2.sh >/dev/null; do sleep 15; done
-남은=$(( $(date -u -d 16:52 +%s) - $(date -u +%s) ))
-t "9 전직별 패턴 시작(남은 ${남은}초)"
+
+REM=$(( $(date -u -d 16:52 +%s) - $(date -u +%s) ))
+t "9 전직별 패턴 시작(남은 ${REM}초)"
 mkdir -p $O/9_패턴
-python - "$남은" <<'PY' >> $O/9_패턴.txt 2>&1
+python - "$REM" <<'PY' >> $O/9_패턴.txt 2>&1
 import subprocess, concurrent.futures, sys, time, os
 sys.path.insert(0,'.'); sys.path.insert(0,'tests')
 from tools.balance import balance_sim as bs
