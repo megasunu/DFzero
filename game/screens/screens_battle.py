@@ -169,7 +169,7 @@ class 전투화면(Screen):
             padding=(하단_좌우여백, 0, 하단_좌우여백, 하단_좌우여백),
             spacing=6,
         )
-        로그스크롤 = ScrollView(size_hint=(1, 하단_첫줄_높이 / 하단_높이))
+        self.로그스크롤 = ScrollView(size_hint=(1, 하단_첫줄_높이 / 하단_높이))
         self.로그라벨 = Label(
             text="",
             size_hint_y=None,
@@ -180,9 +180,11 @@ class 전투화면(Screen):
         self.로그라벨.bind(
             texture_size=lambda inst, size: setattr(inst, "height", size[1]),
             width=lambda inst, w: setattr(inst, "text_size", (w, None)),
+            # 새 문장이 붙어 길어지면 맨 아래(가장 최근 행동)로 내린다(#935)
+            height=lambda *_: setattr(self.로그스크롤, "scroll_y", 0),
         )
-        로그스크롤.add_widget(self.로그라벨)
-        하단.add_widget(로그스크롤)
+        self.로그스크롤.add_widget(self.로그라벨)
+        하단.add_widget(self.로그스크롤)
         나머지 = BoxLayout(
             orientation="vertical",
             size_hint=(1, 하단_나머지_높이 / 하단_높이),
