@@ -372,9 +372,9 @@ class 파티관리화면(Screen):
             능력치_고르기(전직명)
 
         for 전직명, 설명, 구현 in 목록:
-            행 = BoxLayout(
-                orientation="vertical", size_hint=(1, None), height=dp(90), spacing=2
-            )
+            # 설명이 몇 줄이든 다 보이게 행 높이를 내용(버튼 + 설명 + 추천)에 맞춘다
+            행 = BoxLayout(orientation="vertical", size_hint=(1, None), spacing=2)
+            행.bind(minimum_height=행.setter("height"))
             # 미구현 전직은 목록에는 보이되 누를 수 없다.
             버튼 = Button(
                 text=전직명 if 구현 else f"{전직명} (미구현)",
@@ -391,7 +391,12 @@ class 파티관리화면(Screen):
                 height=dp(24),
                 halign="left",
             )
-            설명라벨.bind(size=lambda inst, size: setattr(inst, "text_size", size))
+            설명라벨.bind(
+                width=lambda inst, w: setattr(inst, "text_size", (w, None)),
+                texture_size=lambda inst, ts: setattr(
+                    inst, "height", max(dp(24), ts[1])
+                ),
+            )
             행.add_widget(설명라벨)
             # 전직하기 전에 추천 주/보조/약점을 보여 준다
             추천라벨 = Label(

@@ -503,6 +503,11 @@ class 마을단계:
         assert 새이름 in 화면.안내라벨.text, 화면.안내라벨.text
         무기데이터 = 상태["장비데이터모음"][귀검사["캐릭터명"]]["무기"]
         assert 무기데이터["마법부여"]["속성"] == "화속성", 무기데이터
+        # 목록으로 돌아온 줄의 아래 글은 부여 이름만(딕셔너리를 그대로 쓰지 않는다)
+        글들 = [
+            w.text for w in 화면._목록틀.walk(restrict=True) if isinstance(w, Label)
+        ]
+        assert "마법부여: 비노슈" in 글들 and not any("{" in t for t in 글들), 글들
         _찍기("profession_enchant_done")
         # 상세보기 맨 아래에 마법부여 효과를 따로 적는다
         screens_member._아이템_상세_팝업(무기데이터)
