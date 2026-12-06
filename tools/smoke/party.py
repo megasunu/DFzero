@@ -13,6 +13,7 @@ from tools.smoke.common import (
 import main
 from kivy.core.window import Window
 from kivy.uix.button import Button
+from kivy.core.text import Label as CoreLabel
 from kivy.uix.label import Label
 from kivy.metrics import dp
 from kivy.uix.togglebutton import ToggleButton
@@ -156,6 +157,18 @@ class 파티단계:
         글들 = {w.text for w in 팝업.walk(restrict=True) if isinstance(w, Label)}
         for 전직 in gf.전직_레지스트리["귀검사"]:
             assert gf.전직_추천_문구(전직) in 글들, 전직
+        # 전직 설명은 몇 줄이든 잘리지 않는다 - 라벨 높이가 그 폭에서 글 전체를 그린 높이 이상
+        설명들 = {설명 for _, 설명, _ in gf.선택가능_전직목록(전직귀검)}
+        for w in 팝업.walk(restrict=True):
+            if isinstance(w, Label) and w.text in 설명들:
+                전체 = CoreLabel(
+                    text=w.text,
+                    font_size=w.font_size,
+                    font_name=w.font_name,
+                    text_size=(w.width, None),
+                )
+                전체.refresh()
+                assert w.height + 1 >= 전체.texture.size[1], (w.text, w.height)
         _찍기("advancement_popup")
         _팝업_닫기()
         yield 0.3
