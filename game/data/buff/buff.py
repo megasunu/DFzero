@@ -31,6 +31,7 @@
 #   차수 1(비전직)~4(2차각성) → 1d6~1d12. 주문시전보정치는 지능/지혜/매력 중 시전 능력치.
 
 from game.data.buff.job_buff import 직업버프목록
+from game.data.monster.monster_race_dendroid import 몬스터버프목록 as 덴드로이드버프목록
 from game.data.monster.monster_race_dornian import 몬스터버프목록 as 도르니안버프목록
 from game.data.monster.monster_race_dragon import 몬스터버프목록
 
@@ -342,4 +343,10 @@ from game.data.monster.monster_race_dragon import 몬스터버프목록
 # =====================
 # 통합 목록
 # =====================
-버프목록 = {**일반버프목록, **직업버프목록, **몬스터버프목록, **도르니안버프목록}
+버프목록 = {
+    **일반버프목록,
+    **직업버프목록,
+    **몬스터버프목록,
+    **도르니안버프목록,
+    **덴드로이드버프목록,
+}
