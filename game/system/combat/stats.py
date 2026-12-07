@@ -40,17 +40,26 @@ def 버프_고정값_계산(전투상태, 정의, 시전자, 차수=None):
     if 효과 is None:
         return None
     효과리스트 = [효과] if isinstance(효과, dict) else 효과
-    if not any(isinstance(원소.get("변동값"), str) for 원소 in 효과리스트):
+
+    def 수식인가(원소):
+        # 저항/취약/면역의 변동값은 속성 이름이다(맹렬한 광합성) - 굴리지 않는다
+        return (
+            isinstance(원소.get("변동값"), str)
+            and 원소.get("변동대상") not in _이름값_변동대상
+        )
+
+    if not any(수식인가(원소) for 원소 in 효과리스트):
         return None
     컨텍스트 = 버프_수식_컨텍스트(전투상태, 시전자)
     if 차수 is not None:
         컨텍스트["차수"] = 차수
     return [
-        formula.수식_평가(원소["변동값"], 컨텍스트)
-        if isinstance(원소.get("변동값"), str)
-        else None
+        formula.수식_평가(원소["변동값"], 컨텍스트) if 수식인가(원소) else None
         for 원소 in 효과리스트
     ]
+
+
+_이름값_변동대상 = ("저항", "취약", "면역")
 
 
 def 버프디버프_수치(
