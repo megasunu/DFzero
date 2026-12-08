@@ -18,6 +18,7 @@ from tools.smoke.common import (
     _확인_누르기,
     결과,
 )
+import os
 import main
 from kivy.core.window import Window
 import gameflow as gf
@@ -440,6 +441,7 @@ class 전투단계:
         yield from self._단계_공어_연속전투(상태, 매니저, 전투)
         yield from self._단계_자동전투(상태, 매니저, 전투)
         yield from self._단계_몬스터_크기(상태, 매니저, 전투)
+        yield from self._단계_움직이는_몬스터_그림(상태, 매니저, 전투)
         yield from self._단계_익스펠러_석상(상태, 매니저, 전투)
         yield from self._단계_챔피언_이름표(상태, 매니저, 전투)
         yield from self._단계_챔피언_버프칸(상태, 매니저, 전투)
@@ -834,6 +836,45 @@ class 전투단계:
         _찍기("battle_monster_size")
         결과["단계"].append(
             "몬스터 크기 배율(소 1/2, 중 3/4, 대 1) + 발바닥 맞춤 + 대형이 뒤, 아군 그림 같은 도트 배율(보통 그림 기준 2/3) 바닥 맞춤 + 넓은 그림이 뒤"
+        )
+
+    def _단계_움직이는_몬스터_그림(self, 상태, 매니저, 전투):
+        """움직이는 몬스터 그림(#965) - 장면 이어 붙인 그림을 장면 크기로 잘라 그리고, 시간이 지나면 장면이 넘어간다.
+        움직이는 웹피를 그대로 넣었을 때는 그림을 읽다 오류 팝업이 떴다."""
+        from kivy.core.window import Window
+        from kivy.graphics import Rectangle
+        from kivy.uix.popup import Popup
+
+        난수상태 = rng.상태()  # 뒤 단계의 굴림이 달라지지 않게
+        gf.전투_시작(상태, ["헌터", "텐타클", "로터스"], 레벨=8, 차수=2)
+        support.반응_처리(상태)
+        _아군_차례로(상태)
+        매니저.current = "전투"
+        전투.갱신(신규=True)
+        yield 0.6
+        오류 = [
+            w.title
+            for w in Window.children
+            if isinstance(w, Popup) and w.title.startswith("오류")
+        ]
+        assert not 오류, 오류
+        사각형 = [
+            c for c in 전투.적그래픽행.canvas.after.children if isinstance(c, Rectangle)
+        ]
+        그림들 = [경로 for _, 경로, _ in 전투._적그림목록]
+        assert len(사각형) == 3 and all(그림들), 그림들
+        for 사각, 경로 in zip(사각형, 그림들):
+            장면 = gf.적_그림_장면(os.path.basename(경로))
+            if 장면:  # 이어 붙인 그림 전체가 아니라 장면 하나 크기
+                assert tuple(사각.texture.size) == (장면["가로"], 장면["세로"]), 경로
+        assert len(전투._적그림_움직임) == 2  # 로터스는 정지 그림
+        처음 = list(전투._적그림_장면번호)
+        yield 0.25
+        assert 전투._적그림_장면번호 != 처음, (처음, 전투._적그림_장면번호)
+        _찍기("battle_monster_frames")
+        rng.상태_복원(난수상태)
+        결과["단계"].append(
+            "움직이는 몬스터 그림(헌터·텐타클) - 오류 팝업 없음, 장면 크기로 잘라 그림, 시간이 지나면 장면이 넘어감"
         )
 
     def _단계_익스펠러_석상(self, 상태, 매니저, 전투):

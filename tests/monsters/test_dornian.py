@@ -71,7 +71,14 @@ def test_도르니안_분류로_등록되고_1에서4는_속사포_5에서6은_�
             "하강",
             1,
         )
-    assert m["이미지"] is None
+    assert (
+        m["이미지"]
+        == {
+            "도르니안": "asset_monster_dornier.webp",
+            "도르니안 ex": "asset_monster_dornier_ex.webp",
+        }[이름]
+    )
+    assert gf.적_그림_장면(m["이미지"]) is not None  # 움직이는 그림(#965)
     assert 도감_출현장소[이름] == "미정"
 
 
