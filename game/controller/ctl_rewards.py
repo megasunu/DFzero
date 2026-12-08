@@ -58,6 +58,7 @@ def _전리품_대상(게임상태, 전투상태):
         and p.get("원본")
         and not p.get("도망")
         and not p.get("분신")  # 라키우스 분신은 보상이 없다
+        and not p.get("의식사망")  # 타락의 의식으로 죽은 GBL 신도도 보상이 없다
     ]
 
 
@@ -257,6 +258,7 @@ def 전투_결과_정리(게임상태):
             and not 적["생존"]
             and not 적.get("도망")
             and not 적.get("분신")
+            and not 적.get("의식사망")
         ):
             이름 = (적.get("원본") or {}).get("몬스터명")
             if 이름:
@@ -342,6 +344,7 @@ def _처치한_몬스터(전투상태):
         and not p["생존"]
         and not p.get("도망")
         and not p.get("분신")
+        and not p.get("의식사망")
     ]
 
 

@@ -40,6 +40,7 @@ from game.data.monster.monster_race_catapult import 몬스터목록 as _캐터�
 from game.data.monster.monster_race_dornian import 몬스터목록 as _도르니안몬스터
 from game.data.monster.monster_race_dendroid import 몬스터목록 as _덴드로이드몬스터
 from game.data.monster.monster_race_gbl import 몬스터목록 as _GBL몬스터
+from game.data.monster.monster_race_hunter import 몬스터목록 as _헌터몬스터
 from game.data.monster.monster_race_dragon import 몬스터목록 as _용족몬스터
 from game.data.monster.monster_race_goblin import 몬스터목록 as _고블린몬스터
 from game.data.monster.monster_race_golem import 몬스터목록 as _골렘몬스터
@@ -97,6 +98,7 @@ _몬스터파일목록 = [
     ("monster_race_dornian", _도르니안몬스터),
     ("monster_race_gbl", _GBL몬스터),
     ("monster_race_dendroid", _덴드로이드몬스터),
+    ("monster_race_hunter", _헌터몬스터),
     ("monster_race_test", _시험몬스터),
 ]
 
