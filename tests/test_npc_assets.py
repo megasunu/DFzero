@@ -8,6 +8,7 @@
 import pathlib
 import re
 
+import support
 from game.data.npc.npc_illust_frames import 장면정보
 from game.system import quest_system
 
@@ -46,29 +47,12 @@ def test_파일이름이_규칙을_따르고_번호가_01부터_빈틈없다():
     }
 
 
-def _웹피_크기(파일):
-    """정지 웹피의 (가로, 세로) - CI에는 그림 라이브러리가 없어 머리를 직접 읽는다. 움직이는 웹피면 None."""
-    내용 = 파일.read_bytes()
-    assert 내용[:4] == b"RIFF" and 내용[8:12] == b"WEBP", 파일.name
-    assert int.from_bytes(내용[4:8], "little") + 8 == len(내용), 파일.name
-    if 내용[12:16] == b"VP8L":  # 무손실 단순 형식: 서명 0x2f 뒤 14비트씩 가로-1, 세로-1
-        assert 내용[20] == 0x2F, 파일.name
-        비트 = int.from_bytes(내용[21:25], "little")
-        return (비트 & 0x3FFF) + 1, ((비트 >> 14) & 0x3FFF) + 1
-    assert 내용[12:16] == b"VP8X", 파일.name
-    if 내용[20] & 0x02 or b"ANMF" in 내용:
-        return None
-    return int.from_bytes(내용[24:27], "little") + 1, int.from_bytes(
-        내용[27:30], "little"
-    ) + 1
-
-
 def test_모든_그림이_장면을_이어붙인_정지_웹피이고_장면정보와_맞다():
     파일들 = sorted(_폴더.glob("*.webp"))
     assert {파일.name for 파일 in 파일들} == set(장면정보)
     for 파일 in 파일들:
         정보 = 장면정보[파일.name]
-        크기 = _웹피_크기(파일)
+        크기 = support.웹피_크기(파일)
         assert 크기 is not None, f"{파일.name}: 움직이는 웹피는 게임이 열지 못한다"
         시간 = 정보["시간"]
         assert 시간 and all(isinstance(t, int) and t > 0 for t in 시간), 파일.name

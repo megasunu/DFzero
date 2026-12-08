@@ -10,8 +10,9 @@ from game.data.buff.debuff import 디버프목록
 from game.data.buff.status_effects import 상태이상목록
 from game.data.equipment.eq_03_accessory_set import 장비세트목록
 from game.data.item.item_doll import 인형정의
+from game.data.monster.monster_frames import 장면정보 as _몬스터_장면정보
 from game.data.monster.monster_title import 챔피언_돌연변이, 칭호목록
-from game.system import dice_utils, settings_system, skill_system
+from game.system import dice_utils, quest_system, settings_system, skill_system
 from game.system.combat import (
     attacks,
     channeling,
@@ -114,6 +115,7 @@ __all__ = [
     "적_크기",
     "적_표시_배율",
     "적_그림_파일",
+    "적_그림_장면",
     "공격연출_크기배율",
     "공격연출_바닥",
     "적_그리기_순서",
@@ -1118,6 +1120,21 @@ def 적_그림_파일(참가자):
         if 효과.get("표시그림"):
             return 효과["표시그림"]
     return 참가자["원본"].get("이미지")
+
+
+def 적_그림_장면(파일명):
+    """몬스터 그림 파일(game/assets/monster/ 안 이름)의 장면 정보 {"가로", "세로", "열", "시간": [밀리초, ...]}.
+    게임은 움직이는 웹피를 열지 못해, 움직이는 몬스터 그림은 장면을 격자로 이어 붙인 정지 그림 + 장면 정보
+    (game/data/monster/monster_frames.py, 만드는 도구 tools/npc_sheet.py)다. 정지 그림이거나 없으면 None."""
+    정보 = _몬스터_장면정보.get(파일명)
+    if 정보 is None:
+        return None
+    return {
+        "가로": 정보["가로"],
+        "세로": 정보["세로"],
+        "열": quest_system.장면_열수(정보["가로"], len(정보["시간"])),
+        "시간": list(정보["시간"]),
+    }
 
 
 def 공격연출_크기배율(게임상태, 대상id):

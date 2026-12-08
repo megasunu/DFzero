@@ -586,3 +586,20 @@ def 시험_스킬(**kw):
     기본 = {"_이름": "시험", "분류": "공격스킬", "행동": "일반행동", "MP소모": 0}
     기본.update(kw)
     return 기본
+
+
+def 웹피_크기(파일):
+    """정지 웹피의 (가로, 세로) - CI에는 그림 라이브러리가 없어 머리를 직접 읽는다. 움직이는 웹피면 None."""
+    내용 = 파일.read_bytes()
+    assert 내용[:4] == b"RIFF" and 내용[8:12] == b"WEBP", 파일.name
+    assert int.from_bytes(내용[4:8], "little") + 8 == len(내용), 파일.name
+    if 내용[12:16] == b"VP8L":  # 무손실 단순 형식: 서명 0x2f 뒤 14비트씩 가로-1, 세로-1
+        assert 내용[20] == 0x2F, 파일.name
+        비트 = int.from_bytes(내용[21:25], "little")
+        return (비트 & 0x3FFF) + 1, ((비트 >> 14) & 0x3FFF) + 1
+    assert 내용[12:16] == b"VP8X", 파일.name
+    if 내용[20] & 0x02 or b"ANMF" in 내용:
+        return None
+    return int.from_bytes(내용[24:27], "little") + 1, int.from_bytes(
+        내용[27:30], "little"
+    ) + 1
