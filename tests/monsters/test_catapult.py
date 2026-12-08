@@ -64,7 +64,16 @@ def test_캐터펄트_분류로_등록되고_1에서6이_모두_같은_차징_�
     for 패턴 in m["패턴"].values():
         assert tuple(패턴[k] for k in _패턴칸) == 패턴값
         assert 패턴["차지"] == {"우선도": -1}
-    assert m["이미지"] is None
+    assert (
+        m["이미지"]
+        == {
+            "캐터펄트": "asset_monster_catapult.webp",
+            "플레임 캐터펄트": "asset_monster_flame_catapult.webp",
+            "레이저 캐터펄트": "asset_monster_laser_catapult.webp",
+            "배틀잉그램": "asset_monster_battle_ingram.webp",
+        }[이름]
+    )
+    assert gf.적_그림_장면(m["이미지"]) is not None  # 움직이는 그림(#965)
     assert 도감_출현장소[이름] == "미정"
 
 
