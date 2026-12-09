@@ -31,6 +31,7 @@ from game.data.dungeon.dungeon_02A_D15_middleocean_shallow import (
 )
 from game.data.dungeon.dungeon_02A_D16_middleocean_deep import 맵정보 as _미들오션심해
 from game.data.dungeon.dungeon_02A_D17_floating_castle import 맵정보 as _부유성
+from game.data.dungeon.dungeon_02A_D18_outer_temple_wall import 맵정보 as _신전외곽
 from game.data.job_level.job_level_000x_style import 전투스타일
 from game.data.monster.monster_ability import 특성목록 as _몬스터특성
 from game.data.monster.monster_defaults import 몬스터_기본값
@@ -230,7 +231,7 @@ for _직업정보 in 직업_레지스트리.values():
     전투용_캐릭터특성정의.update(_직업정보["특성목록"])
 
 
-# 던전(소형지도) 레지스트리 - 01A 지역 던전 10개 + 02A(하늘성) 던전 6개.
+# 던전(소형지도) 레지스트리 - 01A 지역 던전 10개 + 02A 던전 8개.
 # town_system.py의 "기본_마을목록()"과 같은 이유로, 새 던전 파일이
 # 추가되면 여기에도 손으로 import + 등록을 해줘야 한다.
 던전_레지스트리 = {
@@ -251,6 +252,7 @@ for _직업정보 in 직업_레지스트리.values():
     "dungeon_02A_D15_middleocean_shallow": _미들오션천해,
     "dungeon_02A_D16_middleocean_deep": _미들오션심해,
     "dungeon_02A_D17_floating_castle": _부유성,
+    "dungeon_02A_D18_outer_temple_wall": _신전외곽,
 }
 
 
@@ -279,4 +281,8 @@ for _직업정보 in 직업_레지스트리.values():
     ("dungeon_02A_D12_amon_upper", (3, 18)): 7,
     ("dungeon_02A_D14_sephiroth_upper", (3, 18)): 8,
     ("dungeon_02A_D16_middleocean_deep", (8, 0)): 9,
+    # 신전 외곽은 보스방이 후보 셋 중 하나라 셋 모두 등록한다
+    ("dungeon_02A_D18_outer_temple_wall", (15, 3)): 10,
+    ("dungeon_02A_D18_outer_temple_wall", (33, 3)): 10,
+    ("dungeon_02A_D18_outer_temple_wall", (33, 15)): 10,
 }
