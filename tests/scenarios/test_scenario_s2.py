@@ -494,7 +494,10 @@ def test_S2_2차수_진입(golden):
     assert gf.현재_마을정보(상태)["마을명"] == "웨스트코스트"
     목록 = gf.던전목록_표시(상태)
     assert [f for f, *_ in 목록] == sorted(
-        f for f in gf.던전_레지스트리 if f.startswith("dungeon_02A_")
+        # 하늘성 D11~D17 - 신전 외곽(D18)은 베히모스에서 간다
+        f
+        for f in gf.던전_레지스트리
+        if f.startswith("dungeon_02A_") and f < "dungeon_02A_D18"
     )
     assert [열림 for _, _, 열림, _ in 목록] == [True] + [False] * 6
 
