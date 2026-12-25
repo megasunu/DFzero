@@ -18,6 +18,7 @@ from kivy.metrics import dp
 
 import gameflow
 from game.screens.screens_common import (
+    글자_맞추기,
     _강조색,
     _둥근상자,
     _버튼_높이,
@@ -599,7 +600,9 @@ class 설정화면(Screen):
                 )
                 self.체크박스[(키, 값)] = 체크
                 줄.add_widget(체크)
-                줄.add_widget(Label(text=글, size_hint=(칸 - 0.08, 1), halign="left"))
+                글라벨 = Label(text=글, size_hint=(칸 - 0.08, 1), halign="left")
+                글자_맞추기(글라벨)
+                줄.add_widget(글라벨)
             설정틀.add_widget(줄)
         설명 = Label(
             text=_설정_설명,
