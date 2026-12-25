@@ -13,6 +13,7 @@ import gameflow as gf
 from game.controller import ctl_battle, ctl_battle_log, ctl_rewards
 from game.data.collection.collection_monster import 도감_출현장소
 from game.system.combat import (
+    flow,
     hit,
     monster_actions,
     monster_patterns,
@@ -190,6 +191,19 @@ def test_광룡의_외침은_넘어지면_곧바로_풀고_적_전체를_친다(
     # 넘어질 때마다 다시
     traits.상태이상_효과_적용(전투상태, 아군[0], 몬스터, 효과, "시험")
     assert len(전투상태["특성반격대기"]) == 4
+
+
+def test_광룡의_외침은_공중에뜸이_끝나_넘어져도_나간다(monkeypatch):
+    전투상태, [몬스터], 아군 = support.시험_전투(["마스터헌터"])
+    _명중(monkeypatch, True)
+    몬스터["상태이상"] = [{"이름": "공중에뜸", "지속턴": 1, "차례시작부터": True}]
+    시작 = len(전투상태["로그"])
+    flow.턴_종료_처리(전투상태, 몬스터)
+    assert not {"공중에뜸", "넘어짐"} & set(_이름들(몬스터))
+    맞은 = [
+        x["대상"] for x in 전투상태["로그"][시작:] if x.get("반응") == "광룡의 외침"
+    ]
+    assert sorted(맞은) == sorted(p["이름"] for p in 아군)
 
 
 def test_미의_여신의_저주는_3번_맞을_때마다_적_전체를_친다():
