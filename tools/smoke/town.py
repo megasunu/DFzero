@@ -1200,6 +1200,7 @@ class 마을단계:
         assert c.get("무기속성부여") == ["화속성"], c.get("무기속성부여")
         assert "화속성" in 화면.안내라벨.text, 화면.안내라벨.text
         _찍기("flask_used")
+        원래HP, c["현재HP"] = c["현재HP"], 3  # 포션을 쓴 셈 - 나가면 파티 줄에 보인다
         for _ in range(3):
             if 매니저.current != "소지품":
                 break
@@ -1210,12 +1211,15 @@ class 마을단계:
                 duration=0
             )
             yield 0.3
+        # 다시 그리라고 따로 부르지 않아도 소지품에서 바뀐 것이 보인다
         assert 매니저.current == "던전", 매니저.current
-        던전.갱신()
         yield 0.2
         assert "스프레이 10" in 던전.상태라벨.text, 던전.상태라벨.text
+        글들 = [_글(w.text) for w in 던전.파티줄.walk() if isinstance(w, Label)]
+        assert any(t.startswith("HP 3/") for t in 글들), 글들
         _찍기("spray_dungeon_status")
 
+        c["현재HP"] = 원래HP
         c.pop("무기속성부여", None)
         상태["소지품"] = 원래소지품
         상태["던전상태"] = None
