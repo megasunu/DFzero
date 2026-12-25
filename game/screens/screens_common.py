@@ -620,6 +620,27 @@ def _닫히는_팝업_막기(팝업):
     팝업.on_touch_down = lambda 터치: True
 
 
+def _긴_글_줄바꿈(라벨, *_):
+    """글이 라벨보다 넓으면 라벨 폭에서 줄을 바꾼다(가운데 정렬). 한 번 바꾼 라벨은 폭을 계속 따라간다."""
+    if 라벨.text_size[0] is None and 라벨.texture_size[0] <= 라벨.width:
+        return
+    if 라벨.halign == "auto":
+        라벨.halign = "center"
+    라벨.text_size = (라벨.width, None)
+
+
+def _팝업_글_맞추기(팝업):
+    """팝업의 라벨 중 줄바꿈을 정하지 않은 것 - 세로가 짧은 기기(16:9)에서는 기준 화면이 작아져 한 줄 글이
+    양옆으로 잘렸다. 버튼 글은 그대로 둔다(배치는 #947)."""
+    for 라벨 in 팝업.walk(restrict=True):
+        if (
+            isinstance(라벨, Label)
+            and not isinstance(라벨, Button)
+            and 라벨.text_size[0] is None
+        ):
+            라벨.bind(width=_긴_글_줄바꿈, texture_size=_긴_글_줄바꿈)
+
+
 def _다시_연_팝업_풀기(팝업):
     팝업.__dict__.pop("on_touch_down", None)
 
@@ -668,6 +689,7 @@ class 기준화면틀(Widget):
             if not isinstance(자식, ModalView):
                 continue
             자식.bind(on_dismiss=_닫히는_팝업_막기, on_pre_open=_다시_연_팝업_풀기)
+            _팝업_글_맞추기(자식)
             가로, 세로 = 자식.size_hint
             자식.size_hint_max = (
                 None if 가로 is None else 가로 * 보이는폭,

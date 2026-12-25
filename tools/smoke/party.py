@@ -12,9 +12,11 @@ from tools.smoke.common import (
 )
 import main
 from kivy.core.window import Window
+from kivy.uix.boxlayout import BoxLayout
+from kivy.uix.label import Label
+from kivy.uix.popup import Popup
 from kivy.uix.button import Button
 from kivy.core.text import Label as CoreLabel
-from kivy.uix.label import Label
 from kivy.metrics import dp
 from kivy.uix.togglebutton import ToggleButton
 import gameflow as gf
@@ -114,6 +116,7 @@ class 파티단계:
         """파티관리 - 능력치 배분, 전직, 마스터리, 스킬강화, 퍽, 스킬습득 팝업(주제별 단계로 나눔)"""
         yield from self._단계_능력치배분_팝업(상태, 매니저)
         yield from self._단계_확인_두번_두드리기(상태, 매니저)
+        yield from self._단계_팝업_긴_글()
         yield from self._단계_전직선택_팝업(매니저)
         yield from self._단계_마스터리선택_팝업(매니저)
         yield from self._단계_스킬강화_팝업(상태, 매니저)
@@ -164,6 +167,22 @@ class 파티단계:
         결과["단계"].append(
             "팝업 [확인] 두 번 두드리기 - 처리는 한 번, 두 손가락은 먼저 닿은 버튼만"
         )
+
+    def _단계_팝업_긴_글(self):
+        """팝업 폭보다 긴 한 줄 글은 줄을 바꾼다 - 16:9 기기에서 양옆이 잘렸다"""
+        글 = Label(text="추방할 동료 (끼고 있던 장비는 소지품으로 돌아갑니다) " * 2)
+        짧은글 = Label(text="추방할까요?")
+        본문 = BoxLayout(orientation="vertical")
+        본문.add_widget(글)
+        본문.add_widget(짧은글)
+        팝업 = Popup(title="긴 글", content=본문, size_hint=(0.8, 0.5))
+        팝업.open()
+        yield 0.5
+        assert 글.texture_size[0] <= 글.width, (글.texture_size, 글.size)
+        assert 글.texture_size[1] > 짧은글.texture_size[1]
+        팝업.dismiss()
+        yield 0.3
+        결과["단계"].append("팝업의 긴 글은 줄바꿈")
 
     def _단계_전직선택_팝업(self, 매니저):
         """전직 선택 팝업 - 귀검사 전직 5개, 격투가 넨마스터의 능력치 다시 고르기"""
