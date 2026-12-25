@@ -6,6 +6,7 @@ from game.system.item import equipment_system
 from game.controller.ctl_equip import 장비변경_후처리
 from game.controller.ctl_party import (
     이름_자르기,
+    인형_이름들,
     캐릭터_생성,
     캐릭터_최대HP,
     캐릭터_최대MP,
@@ -50,7 +51,9 @@ def _영입_이름(게임상태, 입력이름, 직업):
     """새 동료 이름. 입력은 _새_게임_이름목록과 같은 규칙으로 자른다. 비우면
     직업명, 이미 있으면 직업명+A~D 중 빈 것. 파티+숙소 이름과 겹치면 ValueError
     (장비/전투가 이름으로 캐릭터를 구분한다)."""
-    있는이름 = {c["캐릭터명"] for c in 게임상태["파티"]["파티원"] + 숙소_목록(게임상태)}
+    있는이름 = 인형_이름들 | {
+        c["캐릭터명"] for c in 게임상태["파티"]["파티원"] + 숙소_목록(게임상태)
+    }
     이름 = 이름_자르기((입력이름 or "").strip())
     if not 이름:
         후보 = [직업] + [f"{직업}{글자}" for 글자 in "ABCD"]
