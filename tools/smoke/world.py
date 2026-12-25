@@ -3,6 +3,7 @@
 # common을 먼저 불러 kivy 창 설정을 끝낸다.
 from tools.smoke.common import (
     _NPC그림폴더,
+    _글자_안_잘림,
     _대상버튼들,
     _뒤로키,
     _스크롤_확인,
@@ -666,6 +667,7 @@ class 세계단계:
             assert 매니저.current == "마을", 매니저.current
             assert 진행도["현재마을"] == "베히모스", 진행도["현재마을"]
             assert 매니저.current_screen.배경그림.source == ""  # 그림 미정
+            assert 매니저.current_screen.배경그림.opacity == 0, "빈 그림이 새하얗다"
             _찍기("town_behemoth")
             매니저.current = "던전목록"
             yield 0.3
@@ -782,6 +784,7 @@ class 세계단계:
             줄 = [b for b in _대상버튼들() if " - 프렌지" in b.text]
             assert "(켜짐)" in 줄[0].text, 줄[0].text
             _찍기("dungeon_skill_toggle")
+            _글자_안_잘림(Window.children[0], "던전 스킬 창")
             _팝업_닫기()
             yield 0.2
             # 전환스킬 나선의 넨(넨마스터 골드 스킬): 던전에서는 MP 없이 켠다

@@ -3,6 +3,7 @@
 # common을 먼저 불러 kivy 창 설정을 끝낸다.
 from tools.smoke.common import (
     _글,
+    _글자_안_잘림,
     _상점_목록이름,
     _상점_탭,
     _상점_탭들,
@@ -17,7 +18,7 @@ from kivy.uix.button import Button
 from kivy.uix.label import Label
 from kivy.uix.togglebutton import ToggleButton
 import gameflow as gf
-from game.screens import screens_common, screens_member
+from game.screens import screens_common, screens_member, screens_shop
 from game.system import rng
 from tests import support
 
@@ -154,6 +155,7 @@ class 마을단계:
             for 직업 in ("귀검사", "격투가", "거너", "마법사", "프리스트")
         ], 인형글
         _찍기("shop_buy_doll")
+        _글자_안_잘림(상점.내용틀, "소모품 상점")
         결과["단계"].append("상점 소모품 인형 탭(상점 인형 5종, 28호 없음)")
 
     def _단계_상점_판매목록(self, 상태, 매니저):
@@ -190,7 +192,9 @@ class 마을단계:
         assert len(체크들) == len(gf.상점_판매목록(상태, "장비", "상의")) >= 2, len(
             체크들
         )
-        assert all(abs(c.parent.height - 84) < 1 for c in 체크들), [
+        # 판매 줄은 다른 줄의 1.5배 - 줄 높이는 글자 크기에서 나온다
+        판매줄높이 = screens_shop._행_높이() * 1.5
+        assert all(abs(c.parent.height - 판매줄높이) < 1 for c in 체크들), [
             c.parent.height for c in 체크들
         ]
         assert not any(
@@ -355,6 +359,7 @@ class 마을단계:
         yield 0.3
         assert len(실행버튼들("봉인해제")) == 2  # 착용 1줄 + 소지품 1줄
         _찍기("profession_unseal_list")
+        _글자_안_잘림(화면.내용틀, "profession_unseal_list")
         실행버튼들("봉인해제")[0].dispatch("on_release")  # 착용 중인 것
         yield 0.3
         새무기 = 귀검사["장착장비"]["무기"]
@@ -431,6 +436,7 @@ class 마을단계:
             return 버튼들(행, 버튼글)[0]
 
         _찍기("profession_enhance_list")
+        _글자_안_잘림(화면.내용틀, "profession_enhance_list")
         줄_버튼("강철 소검", "강화").dispatch("on_release")
         yield 0.3
         assert 귀검사["장착장비"]["무기"] == "+1강 강철 소검", 귀검사["장착장비"]
@@ -490,9 +496,11 @@ class 마을단계:
         ]
         assert 탭들 == [t for 줄 in gf.마법부여_탭줄() for t in 줄], 탭들
         _찍기("profession_enchant_list")
+        _글자_안_잘림(화면.내용틀, "profession_enchant_list")
         줄_버튼(무기, "선택").dispatch("on_release")
         yield 0.3
         _찍기("profession_enchant_choices")
+        _글자_안_잘림(화면.내용틀, "profession_enchant_choices")
         부여버튼 = 버튼들(화면._목록틀, "부여")  # 비노슈/케라하/지크프리트
         assert len(부여버튼) == 3 and not any(b.disabled for b in 부여버튼)
         부여버튼[0].dispatch("on_release")
@@ -575,13 +583,18 @@ class 마을단계:
         버튼(화면.내용틀, "인형사").dispatch("on_release")
         yield 0.3
         행 = next(
-            w.parent
-            for w in 화면._목록틀.walk(restrict=True)
-            if isinstance(w, Label) and w.text.startswith("28호")
+            줄
+            for 줄 in 화면._목록틀.children
+            if any(
+                isinstance(w, Label) and w.text == "28호"
+                for w in 줄.walk(restrict=True)
+            )
         )
-        assert "레어 소울 0/10" in 행.children[-1].text, 행.children[-1].text
+        글들 = [w.text for w in 행.walk(restrict=True) if isinstance(w, Label)]
+        assert "레어 소울 0/10" in 글들, 글들
         assert 버튼(행, "제작").disabled, "재료가 모자라면 제작 못 누름"
         _찍기("profession_doll_list_short")
+        _글자_안_잘림(화면.내용틀, "profession_doll_list_short")
 
         버튼(행, "상세보기").dispatch("on_release")
         yield 0.3
@@ -605,7 +618,7 @@ class 마을단계:
         화면._인형사_그리기()
         yield 0.3
         행 = next(
-            w.parent
+            w.parent.parent  # 이름은 두 줄 칸 안에 있다
             for w in 화면._목록틀.walk(restrict=True)
             if isinstance(w, Label) and w.text.startswith("28호")
         )
@@ -640,9 +653,12 @@ class 마을단계:
 
         def 행(화면, 이름):
             return next(
-                w.parent
-                for w in 화면._목록틀.walk(restrict=True)
-                if isinstance(w, Label) and w.text.startswith(이름 + "  (")
+                줄
+                for 줄 in 화면._목록틀.children
+                if any(
+                    isinstance(w, Label) and w.text == 이름
+                    for w in 줄.walk(restrict=True)
+                )
             )
 
         매니저.current = "전문직업"
@@ -661,9 +677,13 @@ class 마을단계:
         ]
         assert 탭들 == ["전체", "재료", "소모품"], 탭들
         _찍기("profession_alchemy_all")
+        _글자_안_잘림(화면.내용틀, "profession_alchemy_all")
         버튼(화면.내용틀, "재료").dispatch("on_release")
         yield 0.3
-        assert "라이언 코크스 1/1" in 행(화면, "강렬한 기운").children[-1].text
+        assert any(
+            isinstance(w, Label) and w.text == "라이언 코크스 1/1"
+            for w in 행(화면, "강렬한 기운").walk(restrict=True)
+        )
         버튼(행(화면, "강렬한 기운"), "제작").dispatch("on_release")
         yield 0.3
         assert 재료["강렬한 기운"] == 1 and "라이언 코크스" not in 재료, 재료
@@ -818,6 +838,7 @@ class 마을단계:
         버튼(화면, "항아리").trigger_action(duration=0)
         yield 0.3
         _찍기("inventory_jars")
+        _글자_안_잘림(매니저.current_screen.내용틀, "소지품")
 
         def 행(이름):
             return next(

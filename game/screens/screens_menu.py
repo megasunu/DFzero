@@ -37,6 +37,9 @@ from game.screens.screens_common import (
 # 0. 메인 메뉴
 
 
+_이름칸_안내크기 = "11sp"  # 이름이 빈 칸에 보이는 안내글의 글자 크기
+
+
 class 메인메뉴화면(Screen):
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
@@ -223,7 +226,7 @@ class 파티생성화면(Screen):
             text="",
             hint_text=gameflow.캐릭터명_안내,
             multiline=False,
-            font_size="15sp",
+            font_size=_이름칸_안내크기,
             background_normal="",
             background_active="",
             background_disabled_normal="",
@@ -234,12 +237,24 @@ class 파티생성화면(Screen):
             padding=(dp(6), 0),
             size_hint=(0.6, 1),
         )
+        # 안내글("한글6자·영문12자")은 이름 글자 크기로는 칸 폭에서 잘려서 작게 보여 주고, 쓰기 시작하면 키운다
+        슬롯["이름입력"].bind(
+            text=lambda inst, 값: setattr(
+                inst, "font_size", "15sp" if 값 else _이름칸_안내크기
+            )
+        )
         # 칸 높이가 글자 한 줄보다 크게 남지 않아서, 위아래 여백을 고정값으로
         # 주면 글자가 잘린다. 남는 높이를 위아래로 나눠 글자를 가운데 둔다.
+        for 속성 in ("height", "line_height"):
+            슬롯["이름입력"].fbind(
+                속성,
+                lambda inst, _값: setattr(
+                    inst,
+                    "padding",
+                    (dp(6), max(0, (inst.height - inst.line_height) / 2), dp(6), 0),
+                ),
+            )
         슬롯["이름입력"].bind(
-            height=lambda inst, h: setattr(
-                inst, "padding", (dp(6), max(0, (h - inst.line_height) / 2), dp(6), 0)
-            ),
             # 한글 6자 / 영문 12자(섞으면 영문 2자 = 한글 1자)를 넘으면 자른다
             text=lambda inst, 값: (
                 setattr(inst, "text", gameflow.이름_자르기(값))
@@ -421,10 +436,13 @@ class _슬롯목록화면(Screen):
                 표시 = (
                     " [백업]" if 요약.get("복구본") else ""
                 )  # 길어서 잘리는 줄 끝 말고 앞에 둔다
-                설명 = (
-                    f"{_슬롯_이름(요약)}{표시} - {요약['대표캐릭터명']} 외 "
-                    f"{요약['파티인원수']}명 / {_저장_장소(요약)} / {요약['저장시각']}"
-                )
+                나머지 = 요약["파티인원수"] - 1  # 대표 한 명은 빼고 센다
+                조각 = [
+                    요약["대표캐릭터명"] + (f" 외 {나머지}명" if 나머지 > 0 else ""),
+                    _저장_장소(요약),
+                    (요약["저장시각"] or "").replace("T", " "),  # 옛 세이브에는 없다
+                ]
+                설명 = f"{_슬롯_이름(요약)}{표시} - " + " / ".join(filter(None, 조각))
             # 칸 너비에서 줄을 바꾼다 - 채워진 슬롯 글이 길어 앞("자동 저장"/"N번 슬롯")이 화면 밖으로 잘리던 것
             설명라벨 = Label(
                 text=설명, font_size="16sp", halign="left", valign="middle"
