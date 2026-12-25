@@ -1,7 +1,10 @@
 # 자동전투 "전력전투" 판단 - 자기 방어 버프, 아군 해제 기준, 버프 고르기, 스킬제한 버프, 장판 기대피해.
 # 판단 코드는 game/controller/ctl_autobattle.py.
 
+import pytest
+
 import gameflow as gf
+from game.controller import ctl_autobattle as autobattle
 from game.system import rng
 from game.system.combat import stats
 from tests import support
@@ -349,3 +352,31 @@ def test_공격_평가에_이어_나갈_연계스킬을_따로_더한다():
     # 연계스킬이 없는 공격은 그대로
     p["현재MP"] = 999
     assert gf.공격_평가(상태, p, "툼스톤") == gf.스킬_기대피해(상태, p, "툼스톤")
+
+
+@pytest.mark.parametrize(
+    ("직업", "전직", "스킬"),
+    [
+        ("프리스트", "인파이터", "사이드 너클"),
+        ("프리스트", "인파이터", "헤븐리 컴비네이션"),
+        ("프리스트", "이단심판관", "즉결심판"),
+        ("마법사", "배틀메이지", "원무곤"),
+        ("격투가", "스트리트 파이터", "일발화약성"),
+    ],
+)
+def test_분할공격의_기대_피해는_모든_단계의_합이다(직업, 전직, 스킬):
+    """첫 단계만 세어 자동전투가 거의 고르지 않았다(일발화약성은 1단계에 피해가 없어 0)."""
+    상태 = support.새게임([("", 직업)])
+    support.성장(상태, 상태["파티"]["파티원"][0], 14, 전직=전직)
+    support.전투_열기(상태, ["고블린"] * 3)
+    나 = next(p for p in 상태["전투상태"]["참가자"] if p["진영"] == "아군")
+    데이터 = 상태["스킬데이터모음"][스킬]
+    단계들 = [v for k, v in 데이터.items() if k.startswith("공격단계")]
+    assert len(단계들) >= 2
+    따로 = [
+        autobattle._기대피해(상태, 나, {**단계, "타입": []}, 3)
+        for 단계 in 단계들
+        if 단계["데미지"]
+    ]
+    assert all(값 > 0 for 값 in 따로)
+    assert gf.스킬_기대피해(상태, 나, 스킬, 3) == pytest.approx(sum(따로))
