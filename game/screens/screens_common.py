@@ -17,6 +17,7 @@ from kivy.uix.scrollview import ScrollView
 from kivy.uix.widget import Widget
 from kivy.uix.popup import Popup
 from kivy.base import EventLoop
+from kivy.clock import Clock
 from kivy.uix.modalview import ModalView
 from kivy.uix.dropdown import DropDown
 from kivy.uix.image import Image
@@ -620,6 +621,56 @@ def _닫히는_팝업_막기(팝업):
     팝업.on_touch_down = lambda 터치: True
 
 
+def _줄바꿈_계산(라벨, 기준크기):
+    """글이 라벨보다 넓으면 라벨 폭에서 줄을 바꾸고(가운데 정렬), 그래도 위아래로 넘치면 글자를 70%까지
+    줄인다. 매번 원래 크기·한 줄에서 다시 정하고, 정한 text_size를 돌려준다."""
+    라벨.font_size = 기준크기
+    라벨.text_size = (None, None)
+    라벨.texture_update()
+    if " " not in 라벨.text.strip() or 라벨.texture_size[0] <= 라벨.width:
+        return tuple(라벨.text_size)  # 한 낱말("기본전투")은 쪼개지 않는다
+    if 라벨.halign == "auto":
+        라벨.halign = "center"
+    라벨.text_size = (라벨.width, None)
+    for 배율 in (1, 0.9, 0.8, 0.7):
+        라벨.font_size = 기준크기 * 배율
+        라벨.texture_update()
+        if 라벨.texture_size[1] <= 라벨.height:
+            break
+    return tuple(라벨.text_size)
+
+
+def 긴_글_줄바꿈(라벨):
+    """라벨의 글이나 크기가 바뀔 때마다 _줄바꿈_계산을 한다(그 프레임을 그리기 전에 한 번). 크기가 정해질 때 스스로
+    text_size를 정하는 라벨이면 원래대로 돌리고 손을 뗀다 - 높이까지 글에 맞추는 라벨과는 서로를 끝없이 다시 부른다."""
+    기준크기, 기준정렬 = 라벨.font_size, 라벨.halign
+    내것 = tuple(라벨.text_size)
+
+    def 계산(dt):
+        nonlocal 내것
+        if tuple(라벨.text_size) != 내것:
+            라벨.unbind(size=다시, text=다시)
+            라벨.font_size, 라벨.halign = 기준크기, 기준정렬
+            return
+        내것 = _줄바꿈_계산(라벨, 기준크기)
+
+    다시 = Clock.create_trigger(계산, -1)
+    라벨.bind(size=다시, text=다시)
+    다시()
+
+
+def 글_맞추기(위젯):
+    """화면·팝업의 라벨 중 줄바꿈을 정하지 않은 것 - 긴 이름이 든 안내 줄이나, 세로가 짧은 기기(16:9)의 팝업
+    글이 양옆으로 잘렸다. 버튼 글은 그대로 둔다(배치는 #947)."""
+    for 라벨 in 위젯.walk(restrict=True):
+        if (
+            isinstance(라벨, Label)
+            and not isinstance(라벨, (Button, 가로맞춤_라벨))
+            and 라벨.text_size[0] is None
+        ):
+            긴_글_줄바꿈(라벨)
+
+
 def _다시_연_팝업_풀기(팝업):
     팝업.__dict__.pop("on_touch_down", None)
 
@@ -668,6 +719,9 @@ class 기준화면틀(Widget):
             if not isinstance(자식, ModalView):
                 continue
             자식.bind(on_dismiss=_닫히는_팝업_막기, on_pre_open=_다시_연_팝업_풀기)
+            if not hasattr(자식, "_글맞춤"):  # 같은 팝업을 다시 열 때는 이미 묶여 있다
+                자식._글맞춤 = True
+                글_맞추기(자식)
             가로, 세로 = 자식.size_hint
             자식.size_hint_max = (
                 None if 가로 is None else 가로 * 보이는폭,

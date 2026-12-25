@@ -16,7 +16,7 @@ from game.data.equipment.eq_04_special_09_subequipment import 보조장비목록
 from game.data.equipment.eq_04_special_10_magicstone import 마법석목록
 from game.data.equipment.eq_04_special_11_earring import 귀걸이목록
 from game.data.item.item_consumable import 소모품_데이터
-from game.data.item.item_doll import 인형_데이터, 인형정의
+from game.data.item.item_doll import 소환인형_데이터, 인형_데이터, 인형정의
 from game.data.item.item_food import 음식_데이터
 from game.data.item.item_materials import 재료_데이터
 from game.data.item.item_potion import 포션_데이터
@@ -50,6 +50,8 @@ __all__ = [
     "스탯역할_다음",
     "장비데이터모음_생성",
     "캐릭터_장비데이터",
+    "인형_이름들",
+    "이름_겹침_풀기",
     "캐릭터_유효능력치",
     "캐릭터_능력치_보정치",
     "캐릭터_최대HP",
@@ -445,6 +447,30 @@ def 이름_자르기(글):
             break
         결과 += 글자
     return 결과
+
+
+# 인형도 장비데이터모음에 이름으로 들어간다 - 캐릭터가 "28호"면 인형이 그 캐릭터의 무기를 들었다
+인형_이름들 = frozenset(인형_데이터) | frozenset(소환인형_데이터)
+
+
+def 이름_겹침_풀기(게임상태, 캐릭터):
+    """전직·레테의 강물로 바뀐 이름이 파티/숙소의 다른 동료와 같으면 끝에 비어 있는 알파벳을 붙인다
+    (웨펀마스터 -> 웨펀마스터A). 장비데이터모음의 열쇠가 이름이라, 같으면 한 명이 남의 장비 수치로 계산된다."""
+    있는이름 = 인형_이름들 | {
+        c["캐릭터명"]
+        for c in 게임상태["파티"]["파티원"] + 게임상태.get("모험단숙소", [])
+        if c is not 캐릭터
+    }
+    이름 = 캐릭터["캐릭터명"]
+    if 이름 not in 있는이름:
+        return
+    if 이름[:-1] in (캐릭터["직업"], 캐릭터.get("전직")):
+        이름 = 이름[:-1]  # 이미 붙은 글자는 바꿔 단다(웨펀마스터A -> 웨펀마스터B)
+    캐릭터["캐릭터명"] = next(
+        이름 + 글자
+        for 글자 in "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+        if 이름 + 글자 not in 있는이름
+    )
 
 
 def 플레이어뷰(게임상태):

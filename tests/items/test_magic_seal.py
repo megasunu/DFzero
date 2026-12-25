@@ -551,3 +551,19 @@ def test_아머브레이커는_그_타격의_피해부터_붙고_두_번_걸지_
     _확률(monkeypatch, 0.0)
     assert _일반공격_피해(전투상태, 귀검사, 적[0]) == 기준 + 1
     assert sum(1 for i in 적[0]["디버프"] if i["이름"] == "방어감소") == 1
+
+
+def test_카탈로그는_마법의_장비를_한_번만_만들고_새로_만든_것과_같다():
+    첫째, 둘째 = (gf._상점_카탈로그_생성()["장비"] for _ in range(2))
+    수 = 0
+    for 탭, 아이템들 in 첫째.items():
+        assert 아이템들 is not 둘째[탭]  # 강화·부여 장비는 게임상태마다 따로 더한다
+        for 이름, 아이템 in 아이템들.items():
+            if not magic_seal_system.마법의_장비인가(아이템):
+                continue
+            수 += 1
+            assert 아이템 is 둘째[탭][이름]
+            assert 아이템 == magic_seal_system.마법의_장비_생성(
+                아이템들[아이템["봉인원본"]], 아이템["마봉능력"]
+            )
+    assert 수 > 500

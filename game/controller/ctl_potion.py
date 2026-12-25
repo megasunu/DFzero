@@ -26,6 +26,7 @@ from game.controller.ctl_levelup import 능력치_역할_바꾸기, 전직전_�
 from game.controller.ctl_skills import 캐릭터_배운스킬_골드
 from game.controller.ctl_party import (
     캐릭터_생성,
+    이름_겹침_풀기,
     인형_만들기,
     인형바구니_보유,
     장비데이터모음_생성,
@@ -34,6 +35,7 @@ from game.controller.ctl_party import (
     캐릭터_최대MP,
     플레이어뷰,
 )
+from game.controller.ctl_equip import 장비변경_후처리
 from game.controller.ctl_shop import 상점_탭줄
 
 __all__ = [
@@ -816,10 +818,12 @@ def 레테의_강물_사용(게임상태, 캐릭터, 스탯구성):
             새것["장착장비"][슬롯] = 이름
     캐릭터.clear()
     캐릭터.update(새것)
+    이름_겹침_풀기(게임상태, 캐릭터)
     장비 = 게임상태["소지품"].setdefault("장비", {})
     필요 = equipment_system.장착중_개수(플레이어뷰(게임상태), 시작무기)
     if 장비.get(시작무기, 0) < 필요:  # 시작 무기로 바꿨는데 소지품에 없던 것
         장비[시작무기] = 필요
+    장비변경_후처리(게임상태)  # 무기가 바뀌었을 수 있다 - 장비 수치를 다시 읽는다
     게임상태["소지품"]["골드"] = 게임상태["소지품"].get("골드", 0) + 환급
     potion_system.소지품_차감_카테고리(게임상태["소지품"], "소모품", "레테의 강물")
     return 환급
