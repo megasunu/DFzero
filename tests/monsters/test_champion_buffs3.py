@@ -225,3 +225,17 @@ def test_텔레포트는_첫_차례에_이탈하고_보상이_없다():
     assert 결과["텔레포트"] and not 챔피언["생존"] and 챔피언.get("도망")
     (항목,) = [e for e in 전투상태["로그"] if e.get("텔레포트")]
     assert gf.로그_문장들(항목) == [f"{챔피언['이름']}는 텔레포트를 썼다!"]
+
+
+@pytest.mark.parametrize("시드", range(12))
+def test_기습은_차징_패턴을_빼고_곧바로_때린다(monkeypatch, 시드):
+    """기습에서 시작한 차징은 밀 자리가 없어 첫 자기 차례의 새 차징에 덮여 사라졌다."""
+    monkeypatch.setattr(rng, "시드", lambda _=None, 원래=rng.시드: 원래(시드))
+    _, 전투상태 = _전투([_챔피언("라키우스", ["기습"])])
+    몬스터 = next(p for p in 전투상태["참가자"] if p["진영"] == "적")
+    로그 = 전투상태["로그"]
+    기습 = next(i for i, 줄 in enumerate(로그) if 줄.get("행동") == "기습!")
+    assert not any("차징을 시작했다" in str(줄.get("비고")) for 줄 in 로그[기습:])
+    assert len(로그) > 기습 + 1
+    assert "캐스팅" not in 몬스터
+    assert "캐스팅시작" not in 몬스터
