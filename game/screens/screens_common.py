@@ -5,6 +5,7 @@
 # main.py가 game/screens/ 여섯 파일의 화면을 ScreenManager에 등록한다.
 
 import os
+from functools import lru_cache
 from time import time
 
 from kivy.app import App
@@ -868,19 +869,34 @@ def 글자_높이(font_size="15sp", 여백=None):
 _이름_최소크기 = 7
 
 
+@lru_cache(maxsize=2048)
+def _글_폭(글, 크기, 글꼴):
+    """글을 줄바꿈 없이 그렸을 때의 폭 - 목록의 단추처럼 같은 글을 거듭 재므로 기억해 둔다."""
+    잰것 = MarkupLabel(text=글, font_size=크기, font_name=글꼴)
+    잰것.refresh()
+    return max(1, 잰것.texture.width)
+
+
 def 글자_맞추기(라벨):
     """한 줄 글이 칸 폭보다 길면 글자 크기를 줄여 맞춘다(_이름_최소크기까지)."""
     원래크기 = 라벨.font_size
 
     def 맞추기(inst, *_):
-        잰것 = MarkupLabel(text=inst.text, font_size=원래크기, font_name=inst.font_name)
-        잰것.refresh()
+        글폭 = _글_폭(inst.text, 원래크기, inst.font_name)
         # 딱 맞추면 반올림 때문에 "..."가 붙어서 조금(3%) 남긴다
-        비율 = min(1, inst.width * 0.97 / max(1, 잰것.texture.width))
+        비율 = min(1, inst.width * 0.97 / 글폭)
         inst.font_size = max(dp(_이름_최소크기), int(원래크기 * 비율))
 
     # 화면 밀도가 정해지면 kivy가 글자 크기를 처음 값으로 되돌려서(설정 화면) 그때도 다시 맞춘다
     라벨.bind(width=맞추기, font_size=맞추기, text=맞추기)
+
+
+class 맞춤버튼(Button):
+    """줄을 바꾸지 않는 글이 칸보다 길면 글자를 줄이는 Button."""
+
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        글자_맞추기(self)
 
 
 class _고르기항목(SpinnerOption):

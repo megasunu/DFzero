@@ -1099,7 +1099,8 @@ class 세계단계:
         yield 0.2
 
     def _단계_큰화면설정(self, 상태, 매니저):
-        """폰의 화면 크게 보기(밀도 3.5)와 글자 크게(1.3배)를 같이 써도 비용·스킬 이름·고르기 목록이 다 보인다"""
+        """폰의 화면 크게 보기(밀도 3.5)와 글자 크게(1.3배)를 같이 써도 비용·스킬 이름·고르기 목록과
+        좁은 단추의 글이 다 보인다"""
         from kivy.metrics import Metrics
         from kivy.uix.dropdown import DropDown
 
@@ -1121,6 +1122,31 @@ class 세계단계:
                 상자.add_widget(_스킬_줄(이름, 줄, True)[0])
             yield 0.3
             _글자_안_잘림(상자, "비용과 스킬 이름")
+
+            매니저.current = "전문직업"
+            yield 0.4
+            전문직업 = 매니저.current_screen
+            for 이름, 열기 in (
+                ("해체", lambda: 전문직업._탭목록_그리기("해체", "장비")),
+                ("인형", 전문직업._인형사_그리기),
+                ("상점", lambda: 전문직업._탭목록_그리기("구매", "장비")),
+            ):
+                열기()
+                yield 0.4
+                _찍기(
+                    "bigdisplay_"
+                    + {"해체": "dismantle", "인형": "doll"}.get(이름, "buy")
+                )
+                단추들 = [
+                    w
+                    for w in 전문직업.내용틀.walk(restrict=True)
+                    if isinstance(w, Button)
+                ]
+                assert len(단추들) > 5, (이름, len(단추들))
+                for w in 단추들:
+                    assert w.texture_size[0] <= w.width + 1, (이름, w.text, w.size)
+                    assert w.to_window(w.right, 0)[0] <= 1081, (이름, w.text, w.right)
+            전문직업._메인_그리기()
 
             매니저.current = "파티생성"
             yield 0.5

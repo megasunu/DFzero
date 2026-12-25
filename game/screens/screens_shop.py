@@ -17,6 +17,7 @@ from kivy.utils import escape_markup
 import gameflow
 from game.screens.screens_common import (
     고르기상자,
+    맞춤버튼,
     긴_글_줄바꿈,
     _버튼_높이,
     _버튼_폰트크기,
@@ -103,15 +104,15 @@ class 상점화면(Screen):
         self._비우기()
         self.안내라벨.text = ""
 
-        구매버튼 = Button(text="구매", font_size=_버튼_폰트크기)
+        구매버튼 = 맞춤버튼(text="구매", font_size=_버튼_폰트크기)
         구매버튼.bind(on_release=lambda *_: self._대분류_그리기("구매"))
         self.내용틀.add_widget(구매버튼)
 
-        판매버튼 = Button(text="판매", font_size=_버튼_폰트크기)
+        판매버튼 = 맞춤버튼(text="판매", font_size=_버튼_폰트크기)
         판매버튼.bind(on_release=lambda *_: self._대분류_그리기("판매"))
         self.내용틀.add_widget(판매버튼)
 
-        나가기버튼 = Button(text="나가기", font_size=_버튼_폰트크기)
+        나가기버튼 = 맞춤버튼(text="나가기", font_size=_버튼_폰트크기)
         뒤로키_버튼(나가기버튼)
         나가기버튼.bind(on_release=self._나가기)
         self.내용틀.add_widget(나가기버튼)
@@ -135,7 +136,7 @@ class 상점화면(Screen):
         상단 = BoxLayout(
             orientation="horizontal", size_hint=(1, None), height=글자_높이()
         )
-        뒤로버튼 = Button(text="◀ 뒤로", size_hint=(0.32, 1))
+        뒤로버튼 = 맞춤버튼(text="◀ 뒤로", size_hint=(0.32, 1))
         뒤로키_버튼(뒤로버튼)
         뒤로버튼.bind(on_release=lambda *_: self._메인_그리기())
         상단.add_widget(뒤로버튼)
@@ -143,7 +144,7 @@ class 상점화면(Screen):
         self.내용틀.add_widget(상단)
 
         for 대분류 in gameflow.상점_대분류목록:
-            버튼 = Button(text=대분류)
+            버튼 = 맞춤버튼(text=대분류)
             if 대분류 == "재료":
                 버튼.bind(on_release=lambda *_, m=모드: self._재료_그리기(m))
             else:
@@ -157,7 +158,7 @@ class 상점화면(Screen):
         상단 = BoxLayout(
             orientation="horizontal", size_hint=(1, None), height=글자_높이()
         )
-        뒤로버튼 = Button(text="◀ 뒤로", size_hint=(0.32, 1))
+        뒤로버튼 = 맞춤버튼(text="◀ 뒤로", size_hint=(0.32, 1))
         뒤로키_버튼(뒤로버튼)
         뒤로버튼.bind(on_release=lambda *_, m=모드: self._대분류_그리기(m))
         상단.add_widget(뒤로버튼)
@@ -174,7 +175,7 @@ class 상점화면(Screen):
         상단 = BoxLayout(
             orientation="horizontal", size_hint=(1, None), height=글자_높이()
         )
-        뒤로버튼 = Button(text="◀ 뒤로", size_hint=(0.32, 1))
+        뒤로버튼 = 맞춤버튼(text="◀ 뒤로", size_hint=(0.32, 1))
         뒤로키_버튼(뒤로버튼)
         뒤로버튼.bind(
             on_release=lambda *_: (
@@ -310,14 +311,14 @@ class 상점화면(Screen):
         ]
         self._현재탭 = 탭
         if not 항목목록:
-            목록틀.add_widget(
-                Label(
-                    text=빈문구,
-                    size_hint=(1, None),
-                    height=글자_높이() * 2,
-                    halign="center",
-                )
+            빈라벨 = Label(
+                text=빈문구,
+                size_hint=(1, None),
+                height=글자_높이() * 2,
+                halign="center",
             )
+            글자_맞추기(빈라벨)
+            목록틀.add_widget(빈라벨)
             return
 
         for 항목 in 항목목록:
@@ -349,7 +350,7 @@ class 상점화면(Screen):
             이름_라벨(아이템_이름_글(아이템), 글자, size_hint=(0.34, 1))
         )
 
-        자세히버튼 = Button(text="자세히", size_hint=(0.16, 1), font_size=글자)
+        자세히버튼 = 맞춤버튼(text="자세히", size_hint=(0.16, 1), font_size=글자)
         자세히버튼.bind(on_release=lambda *_, a=아이템: self._자세히보기(a))
         행.add_widget(자세히버튼)
 
@@ -360,9 +361,9 @@ class 상점화면(Screen):
         수량상태 = {"값": 1}
 
         # -/+ 는 줄 높이와 같은 정사각형
-        감소버튼 = Button(text="-", size_hint=(None, 1), width=행높이, font_size=글자)
+        감소버튼 = 맞춤버튼(text="-", size_hint=(None, 1), width=행높이, font_size=글자)
         수량라벨 = Label(text="1", size_hint=(0.08, 1), font_size=글자)
-        증가버튼 = Button(text="+", size_hint=(None, 1), width=행높이, font_size=글자)
+        증가버튼 = 맞춤버튼(text="+", size_hint=(None, 1), width=행높이, font_size=글자)
 
         def 감소(*_):
             if 수량상태["값"] > 1:
@@ -385,7 +386,7 @@ class 상점화면(Screen):
             self._판매체크.append((탭, 아이템["이름"], 수량상태, 체크))
             행.add_widget(체크)
             return 행
-        거래버튼 = Button(text=모드, size_hint=(0.12, 1), font_size=글자)
+        거래버튼 = 맞춤버튼(text=모드, size_hint=(0.12, 1), font_size=글자)
         거래버튼.bind(
             on_release=lambda *_, a=아이템: self._거래_클릭(
                 모드,
@@ -448,11 +449,11 @@ class 상점화면(Screen):
         줄 = BoxLayout(
             orientation="horizontal", size_hint=(1, None), height=글자_높이(), spacing=4
         )
-        해제 = Button(text="일괄해제")
+        해제 = 맞춤버튼(text="일괄해제")
         해제.bind(on_release=lambda *_: self._판매체크_모두(False))
-        선택 = Button(text="일괄선택")
+        선택 = 맞춤버튼(text="일괄선택")
         선택.bind(on_release=lambda *_: self._판매체크_모두(True))
-        판매 = Button(text="판매")
+        판매 = 맞춤버튼(text="판매")
         판매.bind(on_release=lambda *_: self._체크_판매(대분류, 목록틀))
         for 버튼 in (해제, 선택, 판매):
             줄.add_widget(버튼)
@@ -495,11 +496,16 @@ class 상점화면(Screen):
             text="전체", values=gameflow.상점_해체_탭목록, size_hint=(None, 1)
         )
 
-        def 너비_맞추기(inst, ts):
+        def 너비_맞추기(*_):
+            # 큰 화면 설정에서는 줄 폭의 1/3(사이 틈 빼고)까지만 - 오른쪽 끝이 화면 밖으로 나갔다
+            너비 = min(
+                일괄버튼.texture_size[0] + dp(28), (줄.width - 3 * 줄.spacing) / 3
+            )
             for 칸 in (일괄버튼, self.일괄등급, self.일괄부위):
-                칸.width = ts[0] + dp(28)
+                칸.width = 너비
 
         일괄버튼.bind(texture_size=너비_맞추기)
+        줄.bind(width=너비_맞추기)
         일괄버튼.bind(on_release=lambda *_: self._일괄해체_확인(목록틀))
         줄.add_widget(Widget())  # 왼쪽 빈 공간
         줄.add_widget(일괄버튼)
@@ -540,9 +546,9 @@ class 상점화면(Screen):
             self._아이템목록_그리기("해체", "장비", self._현재탭, 목록틀)
 
         버튼줄 = BoxLayout(orientation="horizontal", spacing=8, size_hint=(1, 0.35))
-        해체버튼 = Button(text="해체")
+        해체버튼 = 맞춤버튼(text="해체")
         해체버튼.bind(on_release=해체)
-        취소버튼 = Button(text="취소")
+        취소버튼 = 맞춤버튼(text="취소")
         뒤로키_버튼(취소버튼)
         취소버튼.bind(on_release=lambda *_: 팝업.dismiss())
         버튼줄.add_widget(해체버튼)
@@ -595,7 +601,7 @@ class 상점화면(Screen):
             )
             내용틀.add_widget(라벨)
 
-        닫기버튼 = Button(text="닫기", size_hint=(1, None), height=_버튼_높이)
+        닫기버튼 = 맞춤버튼(text="닫기", size_hint=(1, None), height=_버튼_높이)
         뒤로키_버튼(닫기버튼)
         본문.add_widget(닫기버튼)
 
@@ -639,7 +645,7 @@ class 전문직업화면(상점화면):
         self.안내라벨.text = ""
         for 메뉴 in gameflow.전문직업_메뉴:
             구현됨 = 메뉴 in gameflow.전문직업_구현됨
-            버튼 = Button(
+            버튼 = 맞춤버튼(
                 text=메뉴 if 구현됨 else f"{메뉴} (미구현)",
                 font_size=_버튼_폰트크기,
                 disabled=not 구현됨,
@@ -657,7 +663,7 @@ class 전문직업화면(상점화면):
             elif 구현됨:
                 버튼.bind(on_release=lambda *_, m=메뉴: self._봉인_그리기(m))
             self.내용틀.add_widget(버튼)
-        나가기버튼 = Button(text="나가기", font_size=_버튼_폰트크기)
+        나가기버튼 = 맞춤버튼(text="나가기", font_size=_버튼_폰트크기)
         뒤로키_버튼(나가기버튼)
         나가기버튼.bind(on_release=self._나가기)
         self.내용틀.add_widget(나가기버튼)
@@ -669,7 +675,7 @@ class 전문직업화면(상점화면):
         상단 = BoxLayout(
             orientation="horizontal", size_hint=(1, None), height=글자_높이()
         )
-        뒤로버튼 = Button(text="◀ 뒤로", size_hint=(0.32, 1))
+        뒤로버튼 = 맞춤버튼(text="◀ 뒤로", size_hint=(0.32, 1))
         뒤로키_버튼(뒤로버튼)
         뒤로버튼.bind(on_release=lambda *_: (뒤로 or self._메인_그리기)())
         상단.add_widget(뒤로버튼)
@@ -719,10 +725,10 @@ class 전문직업화면(상점화면):
             else f"소지품 {항목['수량']}개"
         )
         행.add_widget(_두줄_이름(아이템_이름_글(항목["아이템"]), 위치, 0.6))
-        자세히버튼 = Button(text="자세히", size_hint=(0.16, 1), font_size=글자)
+        자세히버튼 = 맞춤버튼(text="자세히", size_hint=(0.16, 1), font_size=글자)
         자세히버튼.bind(on_release=lambda *_: self._자세히보기(항목["아이템"]))
         행.add_widget(자세히버튼)
-        실행버튼 = Button(text=모드, size_hint=(0.24, 1), font_size=글자)
+        실행버튼 = 맞춤버튼(text=모드, size_hint=(0.24, 1), font_size=글자)
         실행버튼.bind(on_release=lambda *_: self._봉인_실행(모드, 항목))
         행.add_widget(실행버튼)
         return 행
@@ -750,7 +756,7 @@ class 전문직업화면(상점화면):
         self._하위창_틀("장비강화")
         self.안내라벨.text = ""
         for 선택지 in gameflow.장비강화_메뉴:
-            버튼 = Button(
+            버튼 = 맞춤버튼(
                 text=선택지,
                 font_size=_버튼_폰트크기,
                 size_hint=(1, None),
@@ -800,10 +806,10 @@ class 전문직업화면(상점화면):
                 0.6,
             )
         )
-        자세히버튼 = Button(text="자세히", size_hint=(0.16, 1), font_size=글자)
+        자세히버튼 = 맞춤버튼(text="자세히", size_hint=(0.16, 1), font_size=글자)
         자세히버튼.bind(on_release=lambda *_: self._자세히보기(항목["아이템"]))
         행.add_widget(자세히버튼)
-        실행버튼 = Button(
+        실행버튼 = 맞춤버튼(
             text=선택지[-2:],
             size_hint=(0.24, 1),
             font_size=글자,
@@ -895,10 +901,10 @@ class 전문직업화면(상점화면):
             위글 = f"{항목['이름']} - {항목['설명']}"
         행.add_widget(_두줄_이름(위글, 아래글, 0.6 if 자세히 else 0.76))
         if 자세히:
-            자세히버튼 = Button(text="자세히", size_hint=(0.16, 1), font_size=글자)
+            자세히버튼 = 맞춤버튼(text="자세히", size_hint=(0.16, 1), font_size=글자)
             자세히버튼.bind(on_release=lambda *_: self._자세히보기(항목["아이템"]))
             행.add_widget(자세히버튼)
-        실행버튼 = Button(
+        실행버튼 = 맞춤버튼(
             text=버튼글,
             size_hint=(0.24, 1),
             font_size=글자,
@@ -960,10 +966,10 @@ class 전문직업화면(상점화면):
         행.add_widget(
             _두줄_이름(escape_markup(항목["이름"]), escape_markup(항목["재료글"]), 0.56)
         )
-        상세버튼 = Button(text="상세보기", size_hint=(0.24, 1), font_size=글자)
+        상세버튼 = 맞춤버튼(text="상세보기", size_hint=(0.24, 1), font_size=글자)
         상세버튼.bind(on_release=lambda *_: self._인형_상세(항목["이름"]))
         행.add_widget(상세버튼)
-        제작버튼 = Button(
+        제작버튼 = 맞춤버튼(
             text="제작",
             size_hint=(0.2, 1),
             font_size=글자,
@@ -1036,7 +1042,7 @@ class 전문직업화면(상점화면):
         행.add_widget(
             _두줄_이름(escape_markup(항목["이름"]), escape_markup(항목["재료글"]), 0.8)
         )
-        제작버튼 = Button(
+        제작버튼 = 맞춤버튼(
             text="제작",
             size_hint=(0.2, 1),
             font_size=글자,
@@ -1068,14 +1074,14 @@ class 소지품화면(상점화면):
         상단 = BoxLayout(
             orientation="horizontal", size_hint=(1, None), height=글자_높이()
         )
-        나가기버튼 = Button(text="◀ 나가기", size_hint=(0.32, 1))
+        나가기버튼 = 맞춤버튼(text="◀ 나가기", size_hint=(0.32, 1))
         뒤로키_버튼(나가기버튼)
         나가기버튼.bind(on_release=self._나가기)
         상단.add_widget(나가기버튼)
         상단.add_widget(Label(text=모드, size_hint=(0.68, 1)))
         self.내용틀.add_widget(상단)
         for 대분류 in gameflow.상점_대분류목록:
-            버튼 = Button(text=대분류, font_size=_버튼_폰트크기)
+            버튼 = 맞춤버튼(text=대분류, font_size=_버튼_폰트크기)
             버튼.bind(on_release=lambda *_, d=대분류: self._탭목록_그리기(모드, d))
             self.내용틀.add_widget(버튼)
 
@@ -1115,11 +1121,11 @@ class 소지품화면(상점화면):
             이름_라벨(아이템_이름_글(아이템), 글자, size_hint=(0.44, 1))
         )
         행.add_widget(Label(text=f"x{개수}", size_hint=(0.14, 1), font_size=글자))
-        상세버튼 = Button(text="상세보기", size_hint=(0.22, 1), font_size=글자)
+        상세버튼 = 맞춤버튼(text="상세보기", size_hint=(0.22, 1), font_size=글자)
         상세버튼.bind(on_release=lambda *_: self._상세보기(아이템))
         행.add_widget(상세버튼)
         if 종류:
-            사용버튼 = Button(text="사용", size_hint=(0.2, 1), font_size=글자)
+            사용버튼 = 맞춤버튼(text="사용", size_hint=(0.2, 1), font_size=글자)
             사용버튼.bind(on_release=lambda *_: self._사용(종류, 아이템))
             행.add_widget(사용버튼)
         else:
@@ -1230,7 +1236,7 @@ class 소지품화면(상점화면):
         본문 = BoxLayout(orientation="vertical", spacing=dp(6), padding=dp(12))
         팝업 = Popup(title=f"{이름} - 누구에게?", content=본문, size_hint=(0.85, 0.6))
         for 캐릭터 in 게임상태["파티"]["파티원"]:
-            버튼 = Button(
+            버튼 = 맞춤버튼(
                 text=f"{캐릭터['캐릭터명']}  HP {캐릭터['현재HP']}/"
                 f"{gameflow.캐릭터_최대HP(게임상태, 캐릭터)}  MP {캐릭터['현재MP']}/"
                 f"{gameflow.캐릭터_최대MP(게임상태, 캐릭터)}"

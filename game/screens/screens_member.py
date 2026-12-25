@@ -17,6 +17,7 @@ from kivy.graphics import Color, Line
 from kivy.utils import escape_markup
 import gameflow
 from game.screens.screens_common import (
+    맞춤버튼,
     _캐릭터이미지_경로,
     뒤로키_버튼,
     스크롤_목록,
@@ -122,7 +123,7 @@ def _아이템_상세_팝업(아이템, 사유=None):
     스크롤 = ScrollView(size_hint=(1, 1))
     스크롤.add_widget(_줄바꿈_라벨(글, font_size="15sp"))
     본문.add_widget(스크롤)
-    닫기 = Button(text="닫기", size_hint=(1, None), height=dp(48))
+    닫기 = 맞춤버튼(text="닫기", size_hint=(1, None), height=dp(48))
     뒤로키_버튼(닫기)
     본문.add_widget(닫기)
     팝업 = Popup(title="상세보기", content=본문, size_hint=(0.9, 0.5))
@@ -164,7 +165,7 @@ def _장비_칸(아이템, 슬롯, 글머리="", 수량=None, 사유=None, 선�
         size=lambda inst, size: setattr(inst, "text_size", (size[0] - dp(12), size[1]))
     )
     칸.add_widget(왼쪽)
-    상세 = Button(text="상세보기", font_size="14sp", size_hint=(0.28, 1))
+    상세 = 맞춤버튼(text="상세보기", font_size="14sp", size_hint=(0.28, 1))
     상세.bind(on_release=lambda *_: _아이템_상세_팝업(아이템, 사유))
     칸.add_widget(상세)
     return 칸
@@ -221,13 +222,13 @@ def _장비교체_팝업(캐릭터, 슬롯, 완료콜백):
         스크롤.scroll_y = 1
         후보 = gameflow.장비_교체_후보(게임상태, 캐릭터, 슬롯, 탭)
         if not 후보:
-            목록틀.add_widget(
-                Label(
-                    text="(소지품에 바꿀 장비가 없습니다)",
-                    size_hint=(1, None),
-                    height=dp(40),
-                )
+            빈라벨 = Label(
+                text="(소지품에 바꿀 장비가 없습니다)",
+                size_hint=(1, None),
+                height=dp(40),
             )
+            글자_맞추기(빈라벨)
+            목록틀.add_widget(빈라벨)
         for 아이템, 수량, 착용가능, 사유 in 후보:
             목록틀.add_widget(
                 _장비_칸(
@@ -242,10 +243,10 @@ def _장비교체_팝업(캐릭터, 슬롯, 완료콜백):
     목록_채우기(처음탭)
 
     아래 = BoxLayout(orientation="horizontal", size_hint=(1, 0.12), spacing=6)
-    해제버튼 = Button(text="해제", disabled=(현재 is None or 슬롯 == "무기"))
+    해제버튼 = 맞춤버튼(text="해제", disabled=(현재 is None or 슬롯 == "무기"))
     해제버튼.bind(on_release=해제)
     아래.add_widget(해제버튼)
-    취소버튼 = Button(text="취소")
+    취소버튼 = 맞춤버튼(text="취소")
     뒤로키_버튼(취소버튼)
     취소버튼.bind(on_release=lambda *_: 팝업.dismiss())
     아래.add_widget(취소버튼)
@@ -288,7 +289,7 @@ class 파티원화면(Screen):
         self.본문 = BoxLayout(orientation="vertical", size_hint=(1, 0.85), spacing=8)
         루트.add_widget(self.본문)
 
-        뒤로버튼 = Button(text="뒤로", size_hint=(1, 0.08))
+        뒤로버튼 = 맞춤버튼(text="뒤로", size_hint=(1, 0.08))
         뒤로키_버튼(뒤로버튼)
         뒤로버튼.bind(on_release=self._뒤로_클릭)
         루트.add_widget(뒤로버튼)
@@ -410,10 +411,10 @@ class 파티원화면(Screen):
             )
         창.add_widget(능력치판)
         버튼줄 = BoxLayout(orientation="horizontal", size_hint=(1, 0.26), spacing=6)
-        상세버튼 = Button(text="상세보기")
+        상세버튼 = 맞춤버튼(text="상세보기")
         상세버튼.bind(on_release=lambda *_: self._상세정보_팝업(게임상태, 캐릭터))
         버튼줄.add_widget(상세버튼)
-        포션버튼 = Button(text="포션/주류")
+        포션버튼 = 맞춤버튼(text="포션/주류")
         포션버튼.bind(on_release=lambda *_: self._포션_팝업(게임상태, 캐릭터))
         버튼줄.add_widget(포션버튼)
         창.add_widget(버튼줄)

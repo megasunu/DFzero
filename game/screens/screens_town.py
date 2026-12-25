@@ -9,7 +9,6 @@ from kivy.uix.anchorlayout import AnchorLayout
 from kivy.uix.floatlayout import FloatLayout
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.gridlayout import GridLayout
-from kivy.uix.button import Button
 from kivy.uix.label import Label
 from kivy.uix.screenmanager import Screen
 from kivy.uix.popup import Popup
@@ -21,6 +20,7 @@ from kivy.metrics import dp
 import gameflow
 from game.screens.screens_common import (
     고르기상자,
+    맞춤버튼,
     게임메뉴_열기,
     _기본_초상화_코드,
     _이미지버튼,
@@ -118,63 +118,63 @@ class 마을화면(Screen):
 
         버튼그리드 = GridLayout(cols=2, size_hint=(1, 0.8), spacing=버튼_간격)
 
-        휴식버튼 = Button(text="휴식 (HP/MP 전체 회복)")
+        휴식버튼 = 맞춤버튼(text="휴식 (HP/MP 전체 회복)")
         글자_맞추기(휴식버튼)
         휴식버튼.bind(on_release=self._휴식)
         버튼그리드.add_widget(휴식버튼)
 
-        던전버튼 = Button(text="던전 이동")
+        던전버튼 = 맞춤버튼(text="던전 이동")
         던전버튼.bind(on_release=self._던전이동)
         버튼그리드.add_widget(던전버튼)
 
-        파티버튼 = Button(text="파티")
+        파티버튼 = 맞춤버튼(text="파티")
         파티버튼.bind(on_release=self._파티_클릭)
         버튼그리드.add_widget(파티버튼)
 
-        모험단버튼 = Button(text="모험단")
+        모험단버튼 = 맞춤버튼(text="모험단")
         모험단버튼.bind(on_release=self._모험단_클릭)
         버튼그리드.add_widget(모험단버튼)
 
-        마을이동버튼 = Button(text="마을 이동")
+        마을이동버튼 = 맞춤버튼(text="마을 이동")
         마을이동버튼.bind(on_release=self._마을이동)
         버튼그리드.add_widget(마을이동버튼)
 
         # [메뉴] - 저장하기/불러오기/설정/타이틀로 돌아가기(던전과 같은 팝업)
-        메뉴버튼 = Button(text="메뉴")
+        메뉴버튼 = 맞춤버튼(text="메뉴")
         메뉴버튼.bind(on_release=lambda *_: 게임메뉴_열기(self))
         버튼그리드.add_widget(메뉴버튼)
 
-        상점버튼 = Button(text="상점")
+        상점버튼 = 맞춤버튼(text="상점")
         상점버튼.bind(on_release=self._상점_클릭)
         버튼그리드.add_widget(상점버튼)
 
-        주점버튼 = Button(text="주점")
+        주점버튼 = 맞춤버튼(text="주점")
         주점버튼.bind(on_release=lambda *_: setattr(self.manager, "current", "주점"))
         버튼그리드.add_widget(주점버튼)
 
-        전문직업버튼 = Button(text="전문직업")
+        전문직업버튼 = 맞춤버튼(text="전문직업")
         전문직업버튼.bind(
             on_release=lambda *_: setattr(self.manager, "current", "전문직업")
         )
         버튼그리드.add_widget(전문직업버튼)
 
-        창고버튼 = Button(text="소지품/창고")
+        창고버튼 = 맞춤버튼(text="소지품/창고")
         창고버튼.bind(on_release=self._소지품창고_클릭)
         버튼그리드.add_widget(창고버튼)
 
         # [스킬] - 전환스킬(나선의 넨·프렌지) 켜고 끄기(던전 [스킬]과 같은 처리)
-        스킬버튼 = Button(text="스킬")
+        스킬버튼 = 맞춤버튼(text="스킬")
         스킬버튼.bind(on_release=self._스킬_클릭)
         버튼그리드.add_widget(스킬버튼)
 
         # [NPC] - 이 마을에서 대화할 수 있는 NPC와 대화·퀘스트
-        NPC버튼 = Button(text="NPC")
+        NPC버튼 = 맞춤버튼(text="NPC")
         NPC버튼.bind(on_release=self._NPC_클릭)
         버튼그리드.add_widget(NPC버튼)
 
         나머지.add_widget(버튼그리드)
 
-        타이틀버튼 = Button(text="타이틀로 돌아가기", size_hint=(1, 0.2))
+        타이틀버튼 = 맞춤버튼(text="타이틀로 돌아가기", size_hint=(1, 0.2))
         타이틀버튼.bind(
             on_release=lambda *_: 확인_팝업(
                 "타이틀로 돌아가기",
@@ -270,7 +270,7 @@ class 마을화면(Screen):
             글 = f"{이름} - {줄['스킬']}  ({줄['전환']})"
             if not 줄["가능"]:
                 글 += f"\n({줄['사유']})"
-            버튼 = Button(
+            버튼 = 맞춤버튼(
                 text=글,
                 size_hint_y=None,
                 height=dp(72),
@@ -316,10 +316,10 @@ class 마을화면(Screen):
             팝업.dismiss()
             소지품_열기(self, "마을")
 
-        소지품버튼 = Button(text="소지품")
+        소지품버튼 = 맞춤버튼(text="소지품")
         소지품버튼.bind(on_release=소지품)
         본문.add_widget(소지품버튼)
-        본문.add_widget(Button(text="창고 (미구현)", disabled=True))
+        본문.add_widget(맞춤버튼(text="창고 (미구현)", disabled=True))
         본문.add_widget(닫기_버튼(팝업))
         팝업.open()
         self._소지품창고_팝업 = 팝업
@@ -343,7 +343,7 @@ class 마을화면(Screen):
         if not 이름들:
             본문.add_widget(Label(text="대화할 수 있는 NPC가 없습니다."))
         for 이름 in 이름들:
-            버튼 = Button(text=이름)
+            버튼 = 맞춤버튼(text=이름)
             버튼.bind(on_release=lambda *_, 이름=이름: 대화(이름))
             본문.add_widget(버튼)
         본문.add_widget(닫기_버튼(팝업))
@@ -375,7 +375,7 @@ class 마을화면(Screen):
                 self.manager.current = "상점"
 
         for 메뉴 in 대화["메뉴"]:
-            버튼 = Button(text=메뉴)
+            버튼 = 맞춤버튼(text=메뉴)
             버튼.bind(on_release=lambda *_, 메뉴=메뉴: 고르기(메뉴))
             본문.add_widget(버튼)
         본문.add_widget(닫기_버튼(팝업))
@@ -397,7 +397,7 @@ class 마을화면(Screen):
             padding=(하단_좌우여백 + 16, 0, 하단_좌우여백 + 16, 16),
         )
         self.대화창 = 뒤로키_버튼(
-            Button(
+            맞춤버튼(
                 markup=True,
                 size_hint=(1, None),
                 height=300,
@@ -522,7 +522,7 @@ class 마을화면(Screen):
             )
             설명.bind(size=lambda inst, size: setattr(inst, "text_size", size))
             본문.add_widget(설명)
-            버튼 = Button(
+            버튼 = 맞춤버튼(
                 text=버튼글[퀘스트["상태"]],
                 size_hint=(1, None),
                 height=dp(52),
@@ -600,7 +600,7 @@ class 모험단화면(Screen):
         프로필틀.add_widget(self.프로필버튼)
         루트.add_widget(프로필틀)
 
-        뒤로버튼 = Button(text="◀ 마을로", size_hint=(1, 0.12))
+        뒤로버튼 = 맞춤버튼(text="◀ 마을로", size_hint=(1, 0.12))
         뒤로키_버튼(뒤로버튼)
         뒤로버튼.bind(on_release=lambda *_: setattr(self.manager, "current", "마을"))
         루트.add_widget(뒤로버튼)
@@ -689,7 +689,7 @@ class 마을이동목록화면(Screen):
         self.안내라벨 = Label(text="", size_hint=(1, 0.1))
         루트.add_widget(self.안내라벨)
 
-        뒤로버튼 = Button(text="뒤로", size_hint=(1, 0.1))
+        뒤로버튼 = 맞춤버튼(text="뒤로", size_hint=(1, 0.1))
         뒤로키_버튼(뒤로버튼)
         뒤로버튼.bind(on_release=lambda *_: setattr(self.manager, "current", "마을"))
         루트.add_widget(뒤로버튼)
@@ -713,7 +713,7 @@ class 마을이동목록화면(Screen):
         self.안내라벨.text = ""
 
         for 마을 in 표시할목록:
-            버튼 = Button(text=마을["마을명"], size_hint=(1, None), height=dp(56))
+            버튼 = 맞춤버튼(text=마을["마을명"], size_hint=(1, None), height=dp(56))
             버튼.bind(on_release=lambda inst, m=마을["마을명"]: self._선택(m))
             self.목록틀.add_widget(버튼)
 
@@ -768,7 +768,7 @@ class 주점화면(Screen):
             ("파티원 합류", self._합류_팝업),
             ("파티원 추방", self._추방_팝업),
         ):
-            버튼 = Button(text=글)
+            버튼 = 맞춤버튼(text=글)
             버튼.bind(on_release=lambda *_, f=처리: f())
             버튼그리드.add_widget(버튼)
         루트.add_widget(버튼그리드)
@@ -779,7 +779,7 @@ class 주점화면(Screen):
         self.안내라벨.bind(size=lambda inst, size: setattr(inst, "text_size", size))
         루트.add_widget(self.안내라벨)
 
-        뒤로버튼 = Button(text="뒤로", size_hint=(1, 0.1))
+        뒤로버튼 = 맞춤버튼(text="뒤로", size_hint=(1, 0.1))
         뒤로키_버튼(뒤로버튼)
         뒤로버튼.bind(on_release=lambda *_: setattr(self.manager, "current", "마을"))
         루트.add_widget(뒤로버튼)
@@ -890,9 +890,9 @@ class 주점화면(Screen):
                 )
 
         버튼줄 = BoxLayout(orientation="horizontal", spacing=8, size_hint=(1, 0.14))
-        영입버튼 = Button(text=f"영입 ({gameflow.영입_비용}골드)")
+        영입버튼 = 맞춤버튼(text=f"영입 ({gameflow.영입_비용}골드)")
         영입버튼.bind(on_release=누름)
-        취소버튼 = Button(text="취소")
+        취소버튼 = 맞춤버튼(text="취소")
         뒤로키_버튼(취소버튼)
         취소버튼.bind(on_release=lambda *_: 팝업.dismiss())
         버튼줄.add_widget(영입버튼)
@@ -915,7 +915,7 @@ class 주점화면(Screen):
         if not 캐릭터목록:
             목록틀.add_widget(Label(text="(없음)", size_hint=(1, None), height=dp(40)))
         for 캐릭터 in 캐릭터목록:
-            버튼 = Button(text=_동료_글(캐릭터), size_hint=(1, None), height=dp(48))
+            버튼 = 맞춤버튼(text=_동료_글(캐릭터), size_hint=(1, None), height=dp(48))
             버튼.bind(on_release=lambda *_, c=캐릭터: 누르면(c, 팝업))
             목록틀.add_widget(버튼)
         닫기 = 닫기_버튼(팝업, size_hint=(1, 0.12))
@@ -979,9 +979,9 @@ class 주점화면(Screen):
             )
 
         버튼줄 = BoxLayout(orientation="horizontal", spacing=8, size_hint=(1, 0.3))
-        추방버튼 = Button(text="추방")
+        추방버튼 = 맞춤버튼(text="추방")
         추방버튼.bind(on_release=추방)
-        취소버튼 = Button(text="취소")
+        취소버튼 = 맞춤버튼(text="취소")
         뒤로키_버튼(취소버튼)
         취소버튼.bind(on_release=lambda *_: 팝업.dismiss())
         버튼줄.add_widget(추방버튼)

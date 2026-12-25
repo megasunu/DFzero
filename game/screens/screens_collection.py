@@ -11,7 +11,6 @@ from kivy.app import App
 from kivy.core.text import Label as CoreLabel
 from kivy.metrics import dp, sp
 from kivy.uix.boxlayout import BoxLayout
-from kivy.uix.button import Button
 from kivy.uix.image import Image
 from kivy.uix.label import Label
 from kivy.uix.popup import Popup
@@ -24,6 +23,7 @@ from kivy.utils import escape_markup
 import gameflow
 from game.screens.screens_common import (
     고르기상자,
+    맞춤버튼,
     _에셋_경로,
     _버튼_폰트크기,
     뒤로키_버튼,
@@ -67,7 +67,7 @@ class 도감화면(소지품화면):
         상단 = BoxLayout(
             orientation="horizontal", size_hint=(1, None), height=글자_높이()
         )
-        나가기버튼 = Button(text="◀ 나가기", size_hint=(0.32, 1))
+        나가기버튼 = 맞춤버튼(text="◀ 나가기", size_hint=(0.32, 1))
         뒤로키_버튼(나가기버튼)
         나가기버튼.bind(on_release=self._나가기)
         상단.add_widget(나가기버튼)
@@ -75,7 +75,7 @@ class 도감화면(소지품화면):
         self.내용틀.add_widget(상단)
         for 대분류 in gameflow.도감_대분류목록:
             등록, 전체 = gameflow.도감_등록현황(게임상태, 대분류)
-            버튼 = Button(text=f"{대분류} ({등록}/{전체})", font_size=_버튼_폰트크기)
+            버튼 = 맞춤버튼(text=f"{대분류} ({등록}/{전체})", font_size=_버튼_폰트크기)
             버튼.bind(on_release=lambda *_, d=대분류: self._탭목록_그리기(모드, d))
             self.내용틀.add_widget(버튼)
 
@@ -90,7 +90,7 @@ class 도감화면(소지품화면):
         상단 = BoxLayout(
             orientation="horizontal", size_hint=(1, None), height=글자_높이()
         )
-        뒤로버튼 = Button(text="◀ 뒤로", size_hint=(0.32, 1))
+        뒤로버튼 = 맞춤버튼(text="◀ 뒤로", size_hint=(0.32, 1))
         뒤로키_버튼(뒤로버튼)
         뒤로버튼.bind(on_release=lambda *_: self._대분류_그리기(모드))
         상단.add_widget(뒤로버튼)
@@ -213,7 +213,7 @@ class 도감화면(소지품화면):
                 size_hint=(0.2, 1),
             )
         )
-        상세버튼 = Button(text="상세보기", size_hint=(0.24, 1), disabled=not 등록)
+        상세버튼 = 맞춤버튼(text="상세보기", size_hint=(0.24, 1), disabled=not 등록)
         if 몬스터:
             상세버튼.bind(on_release=lambda *_: self._몬스터_상세(항목))
         else:
@@ -269,7 +269,7 @@ class 업적화면(Screen):
         상단 = BoxLayout(
             orientation="horizontal", size_hint=(1, None), height=글자_높이()
         )
-        나가기버튼 = Button(text="◀ 나가기", size_hint=(0.32, 1))
+        나가기버튼 = 맞춤버튼(text="◀ 나가기", size_hint=(0.32, 1))
         뒤로키_버튼(나가기버튼)
         나가기버튼.bind(on_release=self._나가기)
         상단.add_widget(나가기버튼)
@@ -309,7 +309,7 @@ class 업적화면(Screen):
         오른쪽.add_widget(스크롤)
         아래줄 = BoxLayout(orientation="horizontal", size_hint=(1, None), height=dp(56))
         아래줄.add_widget(Widget(size_hint=(0.4, 1)))
-        self.전부받기버튼 = Button(text="보상 전부 받기", size_hint=(0.6, 1))
+        self.전부받기버튼 = 맞춤버튼(text="보상 전부 받기", size_hint=(0.6, 1))
         self.전부받기버튼.bind(on_release=self._전부_받기)
         아래줄.add_widget(self.전부받기버튼)
         오른쪽.add_widget(아래줄)
@@ -359,7 +359,7 @@ class 업적화면(Screen):
         글자_맞추기(라벨)
         라벨.bind(size=lambda inst, size: setattr(inst, "text_size", size))
         행.add_widget(라벨)
-        버튼 = Button(
+        버튼 = 맞춤버튼(
             text="받음" if 줄["받음"] else "보상받기",
             size_hint=(None, 1),
             width=_글자폭("보상받기") + dp(16),
