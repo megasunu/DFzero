@@ -16,6 +16,7 @@ from game.system import (
 )
 from game.system.item import enchant_system, enhance_system, equipment_system
 from game.controller.ctl_party import (
+    이름_겹침_풀기,
     인형_동기화,
     새_게임상태,
     장비데이터모음_생성,
@@ -244,6 +245,7 @@ def _게임상태_복원(플레이어, 진행도):
     게임상태["선택된초상화"] = 플레이어["선택된초상화"]
     게임상태["모험단숙소"] = 플레이어["숙소"]
     for 캐릭터 in 게임상태["파티"]["파티원"] + 게임상태["모험단숙소"]:
+        이름_겹침_풀기(게임상태, 캐릭터)  # 전직 이름이 겹친 채 저장된 옛 세이브
         # 최대HP 공식(기본체력 + 올림(레벨x기본체력/2))이 바뀌면 불러올 때
         # 새 공식으로 다시 계산한다 - 현재HP는 새 최대치를 넘지 않게 자른다.
         _최대HP_재계산(캐릭터)
