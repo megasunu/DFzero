@@ -11,6 +11,7 @@ from tools.smoke.common import (
     결과,
 )
 import main
+from kivy.app import App
 from kivy.core.window import Window
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.label import Label
@@ -196,7 +197,33 @@ class 파티단계:
             assert 라벨.text_size[0] is None, (_글(라벨.text), 라벨.texture_size)
         보상.dismiss()
         yield 0.3
-        결과["단계"].append("팝업의 긴 글은 줄바꿈, 전투 보상 이름은 한 줄")
+        # 화면의 안내 줄 - 짧으면 한 줄, 길면 줄을 바꾸고, 더 길면 글자를 줄여 칸 안에 넣는다
+        안내 = App.get_running_app().매니저.get_screen("파티관리").안내라벨
+        원래글, 원래크기 = 안내.text, 안내.font_size
+        for 글, 줄인다 in (
+            (
+                "엘리멘탈마스터이(가) 플레임 스트라이크을(를) 배웠습니다. (100골드)",
+                False,
+            ),
+            ("엘리멘탈마스터이(가) 플레임 스트라이크을(를) 배웠습니다. " * 3, True),
+            ("배웠습니다. (100골드)", False),
+        ):
+            안내.text = 글
+            yield 0.2
+            assert 안내.texture_size[0] <= 안내.width, (
+                글,
+                안내.texture_size,
+                안내.size,
+            )
+            assert 안내.texture_size[1] <= 안내.height, (
+                글,
+                안내.texture_size,
+                안내.size,
+            )
+            assert (안내.font_size < 원래크기) == 줄인다, (글, 안내.font_size)
+        안내.text = 원래글
+        yield 0.2
+        결과["단계"].append("팝업·안내 줄의 긴 글은 줄바꿈, 전투 보상 이름은 한 줄")
 
     def _단계_전직선택_팝업(self, 매니저):
         """전직 선택 팝업 - 귀검사 전직 5개, 격투가 넨마스터의 능력치 다시 고르기"""

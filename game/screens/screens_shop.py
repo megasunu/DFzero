@@ -1259,7 +1259,7 @@ class 소지품화면(상점화면):
                 f"{gameflow.캐릭터_최대HP(게임상태, 캐릭터)}  MP {캐릭터['현재MP']}/"
                 f"{gameflow.캐릭터_최대MP(게임상태, 캐릭터)}"
             )
-            버튼.bind(size=긴_글_줄바꿈, texture_size=긴_글_줄바꿈)
+            긴_글_줄바꿈(버튼)
             사용 = self._레테_사용 if 종류.startswith("레테") else self._대상에게_사용
             버튼.bind(on_release=lambda *_, c=캐릭터, f=사용: f(팝업, 종류, 이름, c))
             본문.add_widget(버튼)
