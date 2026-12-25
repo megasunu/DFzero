@@ -9,7 +9,7 @@ import gameflow as gf
 from game.controller import ctl_battle
 from game.system import drink_system
 from game.data.item.item_food import 음식_데이터
-from game.system.combat import stats
+from game.system.combat import hit, stats
 from game.system.combat import flow
 from game.system import dice_utils
 from game.system import skill_system as ss
@@ -815,3 +815,21 @@ def test_음주_표시_문구():
         "HP 3 회복, MP 1 회복 / 취기 1"
     )
     assert gf.주류_결과_문구({}, "만취") == "회복 없음 / 만취"
+
+
+def test_상세정보의_주문_명중도_취기를_반영한다():
+    """평타 명중만 취기를 빼고 주문 명중은 그대로 보여 주던 것 - 전투의 주문 명중 보정과 같아야 한다."""
+    for 취권 in (False, True):
+        상태 = 새게임([("", "마법사")])
+        c = 상태["파티"]["파티원"][0]
+        if 취권:
+            c["보유특성"].append("취권")
+        c["상태이상"] = [{"이름": "취기", "중첩": 2}, {"이름": "만취"}]
+        줄 = dict(gf.캐릭터_상세정보(상태, c))["전투"][-1]
+        명중, 데미지 = (int(x.split(":")[1]) for x in 줄.split("   "))
+        gf.전투_시작(상태, ["고블린"], 레벨=1, 차수=1)
+        cs = 상태["전투상태"]
+        나 = next(iter(gf.아군_목록(상태)))
+        적 = next(iter(gf.적_목록(상태)))
+        assert 명중 == hit.명중_보정합(cs, 나, 적, "주문시전명중률")
+        assert 데미지 == (3 if 취권 else 0) + stats.장비_수치(나, "데미지보너스")
