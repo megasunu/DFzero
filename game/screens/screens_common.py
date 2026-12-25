@@ -5,6 +5,7 @@
 # main.py가 game/screens/ 여섯 파일의 화면을 ScreenManager에 등록한다.
 
 import os
+from time import time
 
 from kivy.app import App
 from kivy.uix.boxlayout import BoxLayout
@@ -15,6 +16,7 @@ from kivy.uix.label import Label
 from kivy.uix.scrollview import ScrollView
 from kivy.uix.widget import Widget
 from kivy.uix.popup import Popup
+from kivy.base import EventLoop
 from kivy.uix.modalview import ModalView
 from kivy.uix.dropdown import DropDown
 from kivy.uix.image import Image
@@ -596,6 +598,20 @@ def 능력치역할_팝업(제목, 캐릭터, 기본구성, 확인콜백, 안내
 def 기준화면_배율(창폭, 창높이):
     """기준 화면을 창 안에 비율 그대로 다 들어가게 놓을 때의 배율."""
     return min(창폭 / 기준화면_폭, 창높이 / 기준화면_높이)
+
+
+둘째_손가락_막는_초 = 2
+
+
+def 둘째_손가락_막기(창, 터치):
+    """한 손가락이 닿아 있는 동안 다른 손가락의 터치를 버린다 - 버튼 둘을 같이 누르면 확인 팝업이 두 개 뜨거나
+    턴을 넘긴 뒤의 아이템 창이 열려 오류로 멈췄다. 앱이 내려가 떼는 신호를 놓친 터치가 남아도 화면이 막히지
+    않게, 닿은 지 2초가 지난 손가락은 세지 않는다. 창.on_touch_down에 묶는다."""
+    지금 = time()
+    return any(
+        t is not 터치 and t.is_touch and 지금 - t.time_start < 둘째_손가락_막는_초
+        for t in EventLoop.touches
+    )
 
 
 def _닫히는_팝업_막기(팝업):

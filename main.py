@@ -138,7 +138,11 @@ from game.screens.screens_battle import 전투화면
 from game.screens.screens_party import 파티관리화면
 from game.screens.screens_member import 파티원화면
 from game.screens.screens_collection import 도감화면, 업적화면
-from game.screens.screens_common import 뒤로키_처리, 기준화면틀
+from game.screens.screens_common import (
+    기준화면틀,
+    둘째_손가락_막기,
+    뒤로키_처리,
+)
 import gameflow
 
 
@@ -190,6 +194,7 @@ class DnfMobileApp(App):
         # 화면은 1080x2340 기준 화면 안에 그리고, 비율이 다른 기기에서는 검정 여백을 둔다.
         틀 = 기준화면틀(매니저)
         Window.bind(children=틀.팝업_맞추기)
+        Window.bind(on_touch_down=둘째_손가락_막기)  # 한 번에 한 손가락만
         return 틀
 
 

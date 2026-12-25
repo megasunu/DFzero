@@ -570,6 +570,8 @@ class 파티관리화면(Screen):
         """레벨 2 "스타일선택" - 스타일마다 이름+설명 버튼, 맨 아래 [취소]."""
         본문 = BoxLayout(orientation="vertical", spacing=8, padding=12)
         본문.add_widget(_줄바꿈_라벨(획득["설명"]))
+        스크롤, 목록틀 = 스크롤_목록(1)  # 세로가 짧은 기기(16:9)에서는 다 안 들어간다
+        본문.add_widget(스크롤)
         팝업 = Popup(
             title=f"{캐릭터['캐릭터명']} 스타일 선택",
             content=본문,
@@ -594,7 +596,7 @@ class 파티관리화면(Screen):
                 size=lambda inst, sz: setattr(inst, "text_size", (sz[0] - 12, None))
             )
             버튼.bind(on_release=lambda inst, s=스타일: 고르기(s))
-            본문.add_widget(버튼)
+            목록틀.add_widget(버튼)
         취소 = Button(text="취소", size_hint=(1, None), height=dp(44))
         뒤로키_버튼(취소)
         취소.bind(on_release=lambda *_: 팝업.dismiss())
