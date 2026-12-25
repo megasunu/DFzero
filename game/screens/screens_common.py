@@ -17,6 +17,7 @@ from kivy.uix.scrollview import ScrollView
 from kivy.uix.widget import Widget
 from kivy.uix.popup import Popup
 from kivy.base import EventLoop
+from kivy.core.text.markup import MarkupLabel
 from kivy.clock import Clock
 from kivy.uix.modalview import ModalView
 from kivy.uix.dropdown import DropDown
@@ -361,6 +362,19 @@ def 스크롤_목록(높이비율, 간격=6):
     스크롤 = ScrollView(size_hint=(1, 높이비율))
     스크롤.add_widget(목록틀)
     return 스크롤, 목록틀
+
+
+_탭_한줄_최대 = 7  # 이보다 많으면 폭이 좁아 탭 글자가 잘린다
+_탭_나눈줄_칸수 = 5
+
+
+def 탭줄_나누기(탭줄들):
+    """탭이 _탭_한줄_최대보다 많은 줄을 5개씩 여러 줄로 나눈다(소모품 10개 -> 두 줄)."""
+    나눈것 = []
+    for 줄 in 탭줄들:
+        칸 = len(줄) if len(줄) <= _탭_한줄_최대 else _탭_나눈줄_칸수
+        나눈것 += [줄[i : i + 칸] for i in range(0, len(줄), max(1, 칸))]
+    return 나눈것
 
 
 def 탭_줄(
@@ -833,11 +847,43 @@ def 줄_상자_채우기(상자, 줄들, font_size="13sp", **kwargs):
         상자.add_widget(가로맞춤_라벨(text=줄, font_size=font_size, **kwargs))
 
 
+def _숫자(font_size):
+    """ "15sp" -> 15.0"""
+    return float(str(font_size).rstrip("sp"))
+
+
 def 글자_높이(font_size="15sp", 여백=None):
     """그 글자 크기 한 줄이 들어가는 버튼/구역 높이 - 글자 줄 높이 + 위아래 여백."""
-    return sp(float(str(font_size).rstrip("sp"))) * 1.25 + (
-        dp(8) if 여백 is None else 여백
+    return sp(_숫자(font_size)) * 1.25 + (dp(8) if 여백 is None else 여백)
+
+
+_이름_최소크기 = "10sp"  # 이보다 작아야 들어가는 글은 끝을 "..."로 줄인다
+
+
+def 이름_라벨(글, font_size, **kwargs):
+    """목록 왼쪽의 한 줄 글(마크업, 왼쪽 정렬) - 칸보다 길면 "..."로 자르기 전에 글자부터 줄인다."""
+    라벨 = Label(
+        text=글,
+        markup=True,
+        font_size=font_size,
+        halign="left",
+        valign="middle",
+        shorten=True,
+        shorten_from="right",
+        **kwargs,
     )
+    원래크기 = 라벨.font_size
+
+    def 맞추기(inst, 칸):
+        잰것 = MarkupLabel(text=inst.text, font_size=원래크기, font_name=inst.font_name)
+        잰것.refresh()
+        폭 = max(1, 잰것.texture.width)
+        비율 = min(1, 칸[0] / 폭)
+        inst.font_size = max(sp(_숫자(_이름_최소크기)), int(원래크기 * 비율))
+        inst.text_size = 칸
+
+    라벨.bind(size=맞추기)
+    return 라벨
 
 
 def 가운데_라벨(글, font_size="13sp", **kwargs):

@@ -171,6 +171,17 @@ def _팝업_버튼(글):
     )
 
 
+def _글자_안_잘림(위젯, 이름):
+    """위젯 아래 모든 글자가 제 칸 안에 들고, 탭 글자는 "..."로 줄지 않았나."""
+    for w in 위젯.walk(restrict=True):
+        if not isinstance(w, main.Label) or not w.text:
+            continue
+        for 글자, 칸 in zip(w.texture_size, w.size):
+            assert 글자 <= 칸 + 1, (이름, w.text, w.texture_size, w.size)
+        if isinstance(w, ToggleButton):
+            assert not w.is_shortened, (이름, w.text, w.size)
+
+
 def _상점_탭들(상점):
     return [w for w in 상점.내용틀.walk(restrict=True) if isinstance(w, ToggleButton)]
 

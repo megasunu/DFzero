@@ -204,6 +204,8 @@ class 마을화면(Screen):
 
         경로 = _에셋_경로("town", 마을정보.get("배경이미지"))
         self.배경그림.source = 경로 or ""
+        # 그림이 없는 마을(베히모스)은 빈 칸으로 - 텍스처 없는 Image는 새하얗게 칠해진다
+        self.배경그림.opacity = 1 if 경로 else 0
         파티원_정사각형_채우기(self.파티줄, 게임상태)
         self.메시지라벨.text = ""
 

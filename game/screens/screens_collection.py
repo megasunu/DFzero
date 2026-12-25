@@ -188,7 +188,10 @@ class 도감화면(소지품화면):
         else:
             글 = 아이템_이름_글(항목)
         행 = BoxLayout(
-            orientation="horizontal", size_hint=(1, None), height=56, spacing=4
+            orientation="horizontal",
+            size_hint=(1, None),
+            height=글자_높이(여백=dp(4)),
+            spacing=4,
         )
         이름라벨 = Label(
             text=글,

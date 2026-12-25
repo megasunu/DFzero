@@ -3,6 +3,7 @@
 # common을 먼저 불러 kivy 창 설정을 끝낸다.
 from tools.smoke.common import (
     _글,
+    _글자_안_잘림,
     _마을_메뉴_열기,
     _위젯_버튼,
     _찍기,
@@ -339,6 +340,7 @@ class 메뉴단계:
             "미등록은 상세보기 못 누름"
         )
         _찍기("collection_monster")
+        _글자_안_잘림(매니저.current_screen.내용틀, "몬스터 도감")
         _위젯_버튼(행("고블린"), "상세보기").trigger_action(duration=0)
         yield 0.3
         assert Window.children[0].title == "고블린"

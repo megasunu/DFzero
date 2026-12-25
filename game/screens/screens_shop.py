@@ -25,12 +25,33 @@ from game.screens.screens_common import (
     확인_팝업,
     닫기_버튼,
     탭_줄,
+    이름_라벨,
+    탭줄_나누기,
     글자_높이,
     아이템_이름_글,
 )
 
 
 _행_글자크기 = "16sp"  # 상점 아이템 줄의 글자 크기(이름/버튼/가격/수량 모두)
+_아랫줄_글자크기 = "13sp"  # 두 줄 이름 칸의 아랫줄(비용, 재료, 위치)
+
+
+def _행_높이():
+    """목록 한 줄의 높이 - 글자 크기를 따른다(픽셀로 고정하면 화면 배율이 큰 폰에서 글자가 잘린다)."""
+    return 글자_높이(_행_글자크기, dp(2))
+
+
+def _두줄_높이():
+    """두 줄 이름 칸(_두줄_이름)이 든 목록 한 줄의 높이."""
+    return 글자_높이(_행_글자크기, 0) + 글자_높이(_아랫줄_글자크기, 0) + dp(4)
+
+
+def _두줄_이름(윗글, 아랫글, 폭):
+    """목록 왼쪽의 이름 칸 - 윗줄 이름, 아랫줄 작은 글자(비용·재료·위치). 줄마다 제 글자 높이만큼 나눠 갖는다."""
+    칸 = BoxLayout(orientation="vertical", size_hint=(폭, 1))
+    for 글, 크기 in ((윗글, _행_글자크기), (아랫글, _아랫줄_글자크기)):
+        칸.add_widget(이름_라벨(글, 크기, size_hint=(1, 글자_높이(크기, 0))))
+    return 칸
 
 
 class 상점화면(Screen):
@@ -165,7 +186,7 @@ class 상점화면(Screen):
 
         # 부위 탭 - 장비는 2줄(윗줄 무기~신발, 아랫줄 악세서리/특수장비)을 한 묶음으로,
         # 밀어서 넘기지 않고 다 보인다. 그 아래 하위 탭(무기: 직업군 -> 종류, 방어구: 재질).
-        탭줄들 = self._탭줄(모드, 대분류)
+        탭줄들 = 탭줄_나누기(self._탭줄(모드, 대분류))
         칸수 = max(len(줄) for 줄 in 탭줄들) if 탭줄들 else 1
         그룹 = f"상점부위{id(self)}"
         처음탭 = 탭줄들[0][0] if 탭줄들 and 탭줄들[0] else None
@@ -268,7 +289,7 @@ class 상점화면(Screen):
         elif 모드 == "해체":
             항목목록 = gameflow.상점_해체목록(게임상태, 탭)
             빈문구 = (
-                "해체할 수 있는 장비가 없습니다(장착 중인 장비는 해체할 수 없습니다)."
+                "해체할 수 있는 장비가 없습니다.\n(장착 중인 장비는 해체할 수 없습니다)"
             )
         else:
             항목목록 = gameflow.상점_판매목록(게임상태, 대분류, 탭)
@@ -288,7 +309,14 @@ class 상점화면(Screen):
         ]
         self._현재탭 = 탭
         if not 항목목록:
-            목록틀.add_widget(Label(text=빈문구, size_hint=(1, None), height=dp(40)))
+            목록틀.add_widget(
+                Label(
+                    text=빈문구,
+                    size_hint=(1, None),
+                    height=글자_높이() * 2,
+                    halign="center",
+                )
+            )
             return
 
         for 항목 in 항목목록:
@@ -308,26 +336,17 @@ class 상점화면(Screen):
         else:
             단가글 = f"{gameflow.상점_판매가(아이템)}G"
 
-        행높이 = 56
+        행높이 = _행_높이()
         # 판매 줄은 1.5배 높이(잘못 누르기 쉬웠다)
-        줄높이 = 행높이 * 3 // 2 if 모드 == "판매" else 행높이
+        줄높이 = 행높이 * 1.5 if 모드 == "판매" else 행높이
         글자 = _행_글자크기  # 이 줄의 글자/버튼은 모두 같은 크기, 세로 가운데
         행 = BoxLayout(
             orientation="horizontal", size_hint=(1, None), height=줄높이, spacing=4
         )
 
-        이름라벨 = Label(
-            text=아이템_이름_글(아이템),  # 레어도 색
-            markup=True,
-            size_hint=(0.34, 1),
-            halign="left",
-            valign="middle",
-            font_size=글자,
-            shorten=True,
-            shorten_from="right",
+        행.add_widget(  # 레어도 색
+            이름_라벨(아이템_이름_글(아이템), 글자, size_hint=(0.34, 1))
         )
-        이름라벨.bind(size=lambda inst, size: setattr(inst, "text_size", size))
-        행.add_widget(이름라벨)
 
         자세히버튼 = Button(text="자세히", size_hint=(0.16, 1), font_size=글자)
         자세히버튼.bind(on_release=lambda *_, a=아이템: self._자세히보기(a))
@@ -685,25 +704,17 @@ class 전문직업화면(상점화면):
     def _봉인_행(self, 모드, 항목):
         글자 = _행_글자크기
         행 = BoxLayout(
-            orientation="horizontal", size_hint=(1, None), height=56, spacing=4
+            orientation="horizontal",
+            size_hint=(1, None),
+            height=_두줄_높이(),
+            spacing=4,
         )
         위치 = (
             f"{escape_markup(항목['캐릭터']['캐릭터명'])} 착용"
             if 항목["캐릭터"] is not None
             else f"소지품 {항목['수량']}개"
         )
-        이름라벨 = Label(
-            text=f"{아이템_이름_글(항목['아이템'])}  ({위치})",
-            markup=True,
-            size_hint=(0.6, 1),
-            halign="left",
-            valign="middle",
-            font_size=글자,
-            shorten=True,
-            shorten_from="right",
-        )
-        이름라벨.bind(size=lambda inst, size: setattr(inst, "text_size", size))
-        행.add_widget(이름라벨)
+        행.add_widget(_두줄_이름(아이템_이름_글(항목["아이템"]), 위치, 0.6))
         자세히버튼 = Button(text="자세히", size_hint=(0.16, 1), font_size=글자)
         자세히버튼.bind(on_release=lambda *_: self._자세히보기(항목["아이템"]))
         행.add_widget(자세히버튼)
@@ -768,33 +779,23 @@ class 전문직업화면(상점화면):
     def _강화_행(self, 선택지, 항목):
         글자 = _행_글자크기
         행 = BoxLayout(
-            orientation="horizontal", size_hint=(1, None), height=72, spacing=4
+            orientation="horizontal",
+            size_hint=(1, None),
+            height=_두줄_높이(),
+            spacing=4,
         )
         위치 = (
             f" (착용중) - {escape_markup(항목['캐릭터']['캐릭터명'])}"
             if 항목["캐릭터"] is not None
             else f" x{항목['수량']}"
         )
-        왼쪽 = BoxLayout(orientation="vertical", size_hint=(0.6, 1))
-        for 글, 크기 in (
-            (f"{아이템_이름_글(항목['아이템'])}{위치}", 글자),
-            (
-                항목["불가"] or f"비용: {항목['비용글']}",
-                "13sp",
-            ),  # 아래 줄 - 비용 또는 못 하는 이유
-        ):
-            라벨 = Label(
-                text=글,
-                markup=True,
-                halign="left",
-                valign="middle",
-                font_size=크기,
-                shorten=True,
-                shorten_from="right",
+        행.add_widget(
+            _두줄_이름(
+                f"{아이템_이름_글(항목['아이템'])}{위치}",
+                항목["불가"] or f"비용: {항목['비용글']}",  # 비용 또는 못 하는 이유
+                0.6,
             )
-            라벨.bind(size=lambda inst, size: setattr(inst, "text_size", size))
-            왼쪽.add_widget(라벨)
-        행.add_widget(왼쪽)
+        )
         자세히버튼 = Button(text="자세히", size_hint=(0.16, 1), font_size=글자)
         자세히버튼.bind(on_release=lambda *_: self._자세히보기(항목["아이템"]))
         행.add_widget(자세히버튼)
@@ -874,7 +875,10 @@ class 전문직업화면(상점화면):
         """[이름(위치) / 아래글] + ([자세히]) + 실행 버튼 한 줄 - 장비 목록과 마법부여 목록 공용."""
         글자 = _행_글자크기
         행 = BoxLayout(
-            orientation="horizontal", size_hint=(1, None), height=72, spacing=4
+            orientation="horizontal",
+            size_hint=(1, None),
+            height=_두줄_높이(),
+            spacing=4,
         )
         if "아이템" in 항목:
             위치 = (
@@ -885,20 +889,7 @@ class 전문직업화면(상점화면):
             위글 = f"{아이템_이름_글(항목['아이템'])}{위치}"
         else:
             위글 = f"{항목['이름']} - {항목['설명']}"
-        왼쪽 = BoxLayout(orientation="vertical", size_hint=(0.6 if 자세히 else 0.76, 1))
-        for 글, 크기 in ((위글, 글자), (아래글, "13sp")):
-            라벨 = Label(
-                text=글,
-                markup=True,
-                halign="left",
-                valign="middle",
-                font_size=크기,
-                shorten=True,
-                shorten_from="right",
-            )
-            라벨.bind(size=lambda inst, size: setattr(inst, "text_size", size))
-            왼쪽.add_widget(라벨)
-        행.add_widget(왼쪽)
+        행.add_widget(_두줄_이름(위글, 아래글, 0.6 if 자세히 else 0.76))
         if 자세히:
             자세히버튼 = Button(text="자세히", size_hint=(0.16, 1), font_size=글자)
             자세히버튼.bind(on_release=lambda *_: self._자세히보기(항목["아이템"]))
@@ -957,19 +948,14 @@ class 전문직업화면(상점화면):
     def _인형_행(self, 항목):
         글자 = _행_글자크기
         행 = BoxLayout(
-            orientation="horizontal", size_hint=(1, None), height=56, spacing=4
+            orientation="horizontal",
+            size_hint=(1, None),
+            height=_두줄_높이(),
+            spacing=4,
         )
-        이름라벨 = Label(
-            text=f"{항목['이름']}  ({항목['재료글']})",
-            size_hint=(0.56, 1),
-            halign="left",
-            valign="middle",
-            font_size=글자,
-            shorten=True,
-            shorten_from="right",
+        행.add_widget(
+            _두줄_이름(escape_markup(항목["이름"]), escape_markup(항목["재료글"]), 0.56)
         )
-        이름라벨.bind(size=lambda inst, size: setattr(inst, "text_size", size))
-        행.add_widget(이름라벨)
         상세버튼 = Button(text="상세보기", size_hint=(0.24, 1), font_size=글자)
         상세버튼.bind(on_release=lambda *_: self._인형_상세(항목["이름"]))
         행.add_widget(상세버튼)
@@ -1038,19 +1024,14 @@ class 전문직업화면(상점화면):
     def _연금술_행(self, 항목):
         글자 = _행_글자크기
         행 = BoxLayout(
-            orientation="horizontal", size_hint=(1, None), height=56, spacing=4
+            orientation="horizontal",
+            size_hint=(1, None),
+            height=_두줄_높이(),
+            spacing=4,
         )
-        이름라벨 = Label(
-            text=f"{항목['이름']}  ({항목['재료글']})",
-            size_hint=(0.8, 1),
-            halign="left",
-            valign="middle",
-            font_size=글자,
-            shorten=True,
-            shorten_from="right",
+        행.add_widget(
+            _두줄_이름(escape_markup(항목["이름"]), escape_markup(항목["재료글"]), 0.8)
         )
-        이름라벨.bind(size=lambda inst, size: setattr(inst, "text_size", size))
-        행.add_widget(이름라벨)
         제작버튼 = Button(
             text="제작",
             size_hint=(0.2, 1),
@@ -1124,20 +1105,11 @@ class 소지품화면(상점화면):
     def _소지품_행(self, 아이템, 개수, 종류):
         글자 = _행_글자크기
         행 = BoxLayout(
-            orientation="horizontal", size_hint=(1, None), height=56, spacing=4
+            orientation="horizontal", size_hint=(1, None), height=_행_높이(), spacing=4
         )
-        이름라벨 = Label(
-            text=아이템_이름_글(아이템),
-            markup=True,
-            size_hint=(0.44, 1),
-            halign="left",
-            valign="middle",
-            font_size=글자,
-            shorten=True,
-            shorten_from="right",
+        행.add_widget(  # 레어도 색
+            이름_라벨(아이템_이름_글(아이템), 글자, size_hint=(0.44, 1))
         )
-        이름라벨.bind(size=lambda inst, size: setattr(inst, "text_size", size))
-        행.add_widget(이름라벨)
         행.add_widget(Label(text=f"x{개수}", size_hint=(0.14, 1), font_size=글자))
         상세버튼 = Button(text="상세보기", size_hint=(0.22, 1), font_size=글자)
         상세버튼.bind(on_release=lambda *_: self._상세보기(아이템))
