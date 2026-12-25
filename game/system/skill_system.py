@@ -116,6 +116,7 @@ from game.system.skill.skill_grant import (
     이름있는효과_해제,
     상태이상_해제,
     상태이상_부여,
+    해제불가_효과인가,
 )
 from game.system.skill.skill_usage import (
     일반행동_지불수단_목록,
@@ -151,6 +152,7 @@ from game.system.skill.skill_turn import 다음_턴
 from game.system.skill.skill_run import (
     버프자원소환_스킬_실행,
     해제스킬_실행,
+    메카가_있나,
     회복스킬_실행,
     스킬_실행,
     인형_소환자,
@@ -169,6 +171,8 @@ __all__ = [
     "스킬_행동목록",
     "MP소모_배율",
     "스킬_비용",
+    "메카가_있나",
+    "해제불가_효과인가",
     "사용_가능여부",
     "특성강화_적용",
     "휴식_남은횟수",
