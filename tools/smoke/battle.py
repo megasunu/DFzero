@@ -520,7 +520,11 @@ class 전투단계:
         전투.갱신(신규=True)
         yield 0.3
         # 체력 1 몬스터(힐가브)는 전투시작 반응에 쓰러져 이미 팝업이 떠 있을 수 있다
+        효과창 = None
         if 상태["전투상태"] is not None:
+            # 효과 목록을 열어 둔 채 전투가 끝나면 그 창은 닫힌다
+            전투._효과목록_열기(gf.적_목록(상태)[0])
+            효과창 = 전투._효과목록팝업
             if 첫줄 == "도망쳤다!":
                 원래 = rng.주사위.randint
                 rng.주사위.randint = lambda a, b: 20
@@ -537,6 +541,7 @@ class 전투단계:
             for t in _팝업글()
             if t.split("\n")[0] in ("전투 승리!", "도망쳤다!", "전투 패배!")
         )
+        assert 효과창 is None or 효과창.parent is None, "효과 목록 창이 남았다"
         줄들 = 글.split("\n")
         assert 줄들[0] == 첫줄, 글
         if 전리품줄 is True:

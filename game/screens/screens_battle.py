@@ -162,6 +162,7 @@ class 전투화면(Screen):
         self.선택모드 = None
         self._행동지불 = None  # 행동 선택 팝업에서 고른 수단(스킬 실행 때 넘긴다)
         self._자동진행_예약 = Clock.create_trigger(self._자동진행, 0.4)
+        self._효과목록팝업 = None  # 상태 칸을 눌러 연 효과 목록 창
         self._엔진중 = False
         self.자동전투 = False  # [자동전투] 켜짐 - 이 전투 동안만(끝나면 꺼진다)
         self._그림칸 = {}  # 참가자 id -> 그 참가자의 그림 칸(공격 연출 위치)
@@ -1229,6 +1230,8 @@ class 전투화면(Screen):
         앱 = App.get_running_app()
         결과 = gameflow.전투_결과_정리(앱.게임상태)
         줄들 = gameflow.전투_종료_문구(앱.게임상태, 결과)
+        if self._효과목록팝업:  # 열어 둔 채 끝나면 던전/마을까지 남는다
+            self._효과목록팝업.dismiss(animation=False)
         self.안내라벨.text = 줄들[0]
         self.액션틀.clear_widgets()
         if 결과 == "연속전투":
