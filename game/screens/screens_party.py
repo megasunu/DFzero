@@ -32,6 +32,7 @@ from game.screens.screens_common import (
     뒤로키_버튼,
     능력치역할_팝업,
     스크롤_목록,
+    글자_맞추기,
     닫기_버튼,
 )
 
@@ -153,6 +154,7 @@ class 파티관리화면(Screen):
             shorten=True,
             shorten_from="right",
         )
+        글자_맞추기(이름라벨)
         이름라벨.bind(size=lambda inst, size: setattr(inst, "text_size", size))
         가운데.add_widget(이름라벨)
         직업라벨 = Label(
@@ -835,6 +837,7 @@ class 파티관리화면(Screen):
                     shorten=True,
                     shorten_from="right",
                 )
+                글자_맞추기(이름라벨)
                 이름라벨.bind(size=lambda inst, size: setattr(inst, "text_size", size))
                 행.add_widget(이름라벨)
                 가격버튼 = _평면버튼(

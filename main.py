@@ -35,6 +35,7 @@ sys.excepthook = _크래시로그_저장
 
 from kivy.app import App
 from kivy.core.text import LabelBase
+from kivy.metrics import Metrics
 from kivy.uix.screenmanager import ScreenManager, NoTransition
 
 # Kivy 기본 폰트(Roboto)에는 한글 글자가 없어서 화면에 네모(□)로 깨져
@@ -56,6 +57,10 @@ _폰트_경로 = os.path.join(
     "NanumGothic-Diet.ttf",
 )
 LabelBase.register(name="Roboto", fn_regular=_폰트_경로)
+
+# 폰 설정의 글자 크기가 아주 크면(기기에 따라 2배까지) 칸 크기가 정해진 화면에서 글이 겹치고 잘린다.
+# 1.3배까지만 따라간다.
+Metrics.fontscale = min(Metrics.fontscale, 1.3)
 
 # -----------------------------------------------------
 # 임시 디버그용: 버튼 클릭 등 이벤트 처리 중 예외가 나도 앱이 그냥

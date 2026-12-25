@@ -11,6 +11,7 @@ import re
 
 import pytest
 
+from game.controller import ctl_battle_log
 from game.system import rng
 import gameflow as gf
 from game.system.combat import flow, stats
@@ -1001,3 +1002,17 @@ def test_자세하게_감옥_판정의_AC_계산은_속도까지_더해_합이_�
     판정 = hit.명중_판정_계산(상태["전투상태"], 적, 나, "보정명중률", AC추가=-3)
     assert ("속도", -3) in 판정["AC내역"]
     assert sum(v for _, v in 판정["AC내역"]) == 판정["대상AC"]
+
+
+def test_피해_계산_줄은_긴_소수를_그대로_보이지_않는다():
+    # 아크틱 피스트 - 3으로 나누는 식이라 "3.3333333333333335"가 전투 기록에 나왔다
+    내역 = {
+        "식": "식",
+        "굴림합": 10 / 3,
+        "추가": [("장비", -1)],
+        "합": 7 / 3,
+        "최종": 3,
+    }
+    assert ctl_battle_log._피해_계산_줄들(내역) == [
+        "피해 계산: 식(3.33)+장비(-1) = 2.33 → 최종 3"
+    ]

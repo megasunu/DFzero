@@ -30,6 +30,7 @@ from game.screens.screens_common import (
     닫기_버튼,
     스크롤_목록,
     글자_높이,
+    글자_맞추기,
     아이템_이름_글,
 )
 from game.screens.screens_shop import 소지품화면
@@ -202,6 +203,7 @@ class 도감화면(소지품화면):
             shorten=True,
             shorten_from="right",
         )
+        글자_맞추기(이름라벨)
         이름라벨.bind(size=lambda inst, size: setattr(inst, "text_size", size))
         행.add_widget(이름라벨)
         행.add_widget(
@@ -354,6 +356,7 @@ class 업적화면(Screen):
             shorten=True,
             shorten_from="right",
         )
+        글자_맞추기(라벨)
         라벨.bind(size=lambda inst, size: setattr(inst, "text_size", size))
         행.add_widget(라벨)
         버튼 = Button(

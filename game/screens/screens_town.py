@@ -31,6 +31,7 @@ from game.screens.screens_common import (
     뒤로키_버튼,
     능력치역할_팝업,
     스크롤_목록,
+    글자_맞추기,
     스탯고르기판,
     확인_팝업,
     타이틀_경고,
@@ -118,6 +119,7 @@ class 마을화면(Screen):
         버튼그리드 = GridLayout(cols=2, size_hint=(1, 0.8), spacing=버튼_간격)
 
         휴식버튼 = Button(text="휴식 (HP/MP 전체 회복)")
+        글자_맞추기(휴식버튼)
         휴식버튼.bind(on_release=self._휴식)
         버튼그리드.add_widget(휴식버튼)
 

@@ -108,6 +108,7 @@ class 스모크앱(
         yield from self._단계_마을_전환스킬(상태, 매니저)
         yield from self._단계_마을_NPC(상태, 매니저)
         yield from self._단계_화면_틀(매니저)
+        yield from self._단계_큰글자(상태, 매니저)
         yield from self._단계_공격연출(상태, 매니저)
         yield from self._단계_감옥_대상팝업(상태, 매니저)
         yield from self._단계_골렘_소환(상태, 매니저)
