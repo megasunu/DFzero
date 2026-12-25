@@ -1,9 +1,12 @@
 # 자동전투 "전력전투" 판단 - 자기 방어 버프, 아군 해제 기준, 버프 고르기, 스킬제한 버프, 장판 기대피해.
 # 판단 코드는 game/controller/ctl_autobattle.py.
 
+import pytest
+
 import gameflow as gf
+from game.controller import ctl_autobattle as autobattle
 from game.system import rng
-from game.system.combat import stats
+from game.system.combat import resources, stats
 from tests import support
 
 
@@ -349,3 +352,76 @@ def test_공격_평가에_이어_나갈_연계스킬을_따로_더한다():
     # 연계스킬이 없는 공격은 그대로
     p["현재MP"] = 999
     assert gf.공격_평가(상태, p, "툼스톤") == gf.스킬_기대피해(상태, p, "툼스톤")
+
+
+@pytest.mark.parametrize(
+    ("직업", "전직", "스킬"),
+    [
+        ("프리스트", "인파이터", "사이드 너클"),
+        ("프리스트", "인파이터", "헤븐리 컴비네이션"),
+        ("프리스트", "이단심판관", "즉결심판"),
+        ("마법사", "배틀메이지", "원무곤"),
+        ("격투가", "스트리트 파이터", "일발화약성"),
+    ],
+)
+def test_분할공격의_기대_피해는_모든_단계의_합이다(직업, 전직, 스킬):
+    """첫 단계만 세어 자동전투가 거의 고르지 않았다(일발화약성은 1단계에 피해가 없어 0)."""
+    상태 = support.새게임([("", 직업)])
+    support.성장(상태, 상태["파티"]["파티원"][0], 14, 전직=전직)
+    support.전투_열기(상태, ["고블린"] * 3)
+    나 = next(p for p in 상태["전투상태"]["참가자"] if p["진영"] == "아군")
+    데이터 = 상태["스킬데이터모음"][스킬]
+    단계들 = [v for k, v in 데이터.items() if k.startswith("공격단계")]
+    assert len(단계들) >= 2
+    따로 = [
+        autobattle._기대피해(상태, 나, {**단계, "타입": []}, 3)
+        for 단계 in 단계들
+        if 단계["데미지"]
+    ]
+    assert all(값 > 0 for 값 in 따로)
+    assert gf.스킬_기대피해(상태, 나, 스킬, 3) == pytest.approx(sum(따로))
+
+
+def _레벨14(직업, 전직, 적=("고블린",) * 3):
+    상태 = support.새게임([("", 직업)])
+    support.성장(상태, 상태["파티"]["파티원"][0], 14, 전직=전직)
+    support.전투_열기(상태, list(적))
+    나 = next(p for p in 상태["전투상태"]["참가자"] if p["진영"] == "아군")
+    return 상태, 나
+
+
+def test_체이서를_모두_쓰는_스킬의_기대_피해는_가진_체이서_수만큼이다():
+    """체이서 프레스는 식이 "0"이라 자동전투가 쓰지 않았고, 황룡천공은 사출 몫을 세지 않았다."""
+    상태, 나 = _레벨14("마법사", "배틀메이지")
+    피해 = {}
+    for 수 in (0, 1, 3):
+        가진 = len(resources.체이서_목록(나))
+        resources.체이서_얻기(상태["전투상태"], 나, 수 - 가진)
+        assert len(resources.체이서_목록(나)) == 수
+        피해[수] = [
+            gf.스킬_기대피해(상태, 나, 이름, 1)
+            for 이름 in ("체이서 프레스", "황룡천공")
+        ]
+    한개 = gf.스킬_기대피해(상태, 나, "체이서 사출", 1)
+    assert 피해[0][0] == 0
+    assert 피해[1][0] == pytest.approx(한개)
+    assert 피해[3][0] == pytest.approx(3 * 한개)
+    assert 피해[3][1] - 피해[0][1] == pytest.approx(3 * 한개)
+    # 고르기 평가는 체이서를 하나씩 쏠 때의 피해를 뺀다 - 적 셋이면 두 명 몫, 하나면 0
+    assert gf.공격_평가(상태, 나, "체이서 프레스") == pytest.approx(6 * 한개)
+    assert gf.공격_평가(상태, 나, "황룡천공") == pytest.approx(피해[0][1])
+    for 적 in [p for p in 상태["전투상태"]["참가자"] if p["진영"] == "적"][1:]:
+        적["생존"] = False
+    assert gf.공격_평가(상태, 나, "체이서 프레스") == pytest.approx(0)
+
+
+def test_진공참의_기대_피해는_대상_크기의_타수로_센다():
+    상태, 나 = _레벨14("귀검사", "아수라")
+    적 = min(gf._칠_수_있는_적(상태), key=lambda p: p["현재HP"])
+    적["현재HP"] = 1
+    값 = {}
+    for 크기 in ("소형", "중형", "대형"):
+        적["원본"] = dict(적["원본"], 크기=크기)
+        값[크기] = gf.스킬_기대피해(상태, 나, "진공참")
+    assert 값["중형"] == pytest.approx(2 * 값["소형"])
+    assert 값["대형"] == pytest.approx(3 * 값["소형"])
