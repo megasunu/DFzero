@@ -9,7 +9,7 @@ from game.data.perks.perks_class_030f import 퍽목록 as 거너퍽
 from game.system import character_data_system as 캐릭터데이터
 from game.system import character_levelup_system as 레벨업
 from game.system import rng
-from game.system.combat import damage, stats, traits
+from game.system.combat import damage, monster_actions, stats, traits
 from game.system.skill import skill_grant
 from tests import support
 
@@ -275,6 +275,17 @@ def test_게이볼그가_파괴되면_탑승자는_모두_사망한다():
     assert all(not q["생존"] and q["현재HP"] == 0 for q in _조종사들(상태))
     귀검사 = next(q for q in gf.아군_목록(상태) if q["원본"]["직업"] == "귀검사")
     assert 귀검사["생존"]
+
+
+def test_다른_인형으로_바꾸면_옛_인형을_가둔_감옥도_사라진다():
+    상태, p, 기체, 적 = _전장([왼팔])
+    전투상태 = 상태["전투상태"]
+    감옥패턴 = {"이름": "얼음감옥", "감옥체력": "5", "지속턴": 10}
+    monster_actions.감옥_걸기(전투상태, 적[0], 기체, 감옥패턴, "시험")
+    상태["소지품"]["소모품"]["28호"] = 1
+    gf.인형_사용(상태, "28호")
+    assert 기체["교체됨"]
+    assert not [q for q in 전투상태["참가자"] if q.get("감옥") and q["생존"]]
 
 
 def test_다른_인형으로_바꾸면_탑승이_풀린다():
