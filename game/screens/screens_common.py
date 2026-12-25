@@ -258,14 +258,17 @@ class _게이지(Widget):
 
 
 def _평면버튼(글, 색, **kwargs):
-    """기본 회색 입체 배경 대신 단색 배경 버튼."""
-    return Button(
+    """기본 회색 입체 배경 대신 단색 배경 버튼. 한 줄 글은 칸 폭에 맞춘다."""
+    버튼 = Button(
         text=글,
         background_normal="",
         background_disabled_normal="",
         background_color=색,
         **kwargs,
     )
+    if "\n" not in 글:
+        글자_맞추기(버튼)
+    return 버튼
 
 
 # =====================================================
@@ -858,7 +861,9 @@ def 글자_높이(font_size="15sp", 여백=None):
     return sp(_숫자(font_size)) * 1.25 + (dp(8) if 여백 is None else 여백)
 
 
-_이름_최소크기 = "10sp"  # 이보다 작아야 들어가는 글은 끝을 "..."로 줄인다
+# 이보다 작아야 들어가는 글은 끝을 "..."로 줄인다. 폰의 글자 크기 설정(sp)을 따라가면 큰 글자에서 이름이
+# 더 많이 잘리므로 dp다
+_이름_최소크기 = 10
 
 
 def 글자_맞추기(라벨):
@@ -870,7 +875,7 @@ def 글자_맞추기(라벨):
         잰것.refresh()
         # 딱 맞추면 반올림 때문에 "..."가 붙어서 조금(3%) 남긴다
         비율 = min(1, inst.width * 0.97 / max(1, 잰것.texture.width))
-        inst.font_size = max(sp(_숫자(_이름_최소크기)), int(원래크기 * 비율))
+        inst.font_size = max(dp(_이름_최소크기), int(원래크기 * 비율))
 
     # 화면 밀도가 정해지면 kivy가 글자 크기를 처음 값으로 되돌려서(설정 화면) 그때도 다시 맞춘다
     라벨.bind(width=맞추기, font_size=맞추기)

@@ -82,7 +82,10 @@ def _으로(이름):
 
 
 def _수(값):
-    return int(값) if isinstance(값, float) and 값.is_integer() else 값
+    if not isinstance(값, float):
+        return 값
+    값 = round(값, 2)  # 3으로 나누는 식(아크틱 피스트)의 3.3333333333333335
+    return int(값) if 값.is_integer() else 값
 
 
 def _판정_줄(판정):

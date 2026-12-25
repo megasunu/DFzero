@@ -1073,6 +1073,30 @@ class 세계단계:
             마을._대화_닫기()
             마을.메시지라벨.text = ""
 
+    def _단계_큰글자(self, 상태, 매니저):
+        """폰 설정의 글자 크기가 1.3배여도 한 줄 글이 칸을 넘지 않는다(글자_맞추기)"""
+        from kivy.metrics import Metrics
+
+        원래 = Metrics.fontscale
+        self.게임상태 = 상태
+        try:
+            Metrics.fontscale = 1.3
+            for 화면, 파일명 in (
+                ("마을", "town"),
+                ("파티관리", "party"),
+                ("파티원", "member"),
+            ):
+                매니저.current = "설정"
+                yield 0.1
+                매니저.current = 화면
+                yield 0.4
+                _찍기("bigfont_" + 파일명)
+                _글자_안_잘림(매니저.current_screen, 화면)
+        finally:
+            Metrics.fontscale = 원래
+        매니저.current = "마을"
+        yield 0.2
+
     def _단계_화면_틀(self, 매니저):
         """기준 화면 틀 - 비율이 다른 창에서 검정 여백, 터치 위치, 팝업 크기"""
         from kivy.tests.common import UnitTestTouch

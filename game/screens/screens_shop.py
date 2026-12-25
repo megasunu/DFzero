@@ -673,7 +673,9 @@ class 전문직업화면(상점화면):
         뒤로키_버튼(뒤로버튼)
         뒤로버튼.bind(on_release=lambda *_: (뒤로 or self._메인_그리기)())
         상단.add_widget(뒤로버튼)
-        상단.add_widget(Label(text=제목글, size_hint=(0.68, 1)))
+        제목 = Label(text=제목글, size_hint=(0.68, 1))
+        글자_맞추기(제목)
+        상단.add_widget(제목)
         self.내용틀.add_widget(상단)
 
         목록스크롤 = ScrollView(size_hint=(1, 1))

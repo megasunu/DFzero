@@ -20,6 +20,7 @@ from game.screens.screens_common import (
     _캐릭터이미지_경로,
     뒤로키_버튼,
     스크롤_목록,
+    글자_맞추기,
     닫기_버튼,
     탭_줄,
     아이템_이름_글,
@@ -385,21 +386,21 @@ class 파티원화면(Screen):
         창 = BoxLayout(
             orientation="vertical", size_hint=(1, 0.42), spacing=6, padding=(0, 8, 0, 0)
         )
-        창.add_widget(
-            Label(
-                text=(
-                    f"Lv.{캐릭터['레벨']}    "
-                    f"HP {캐릭터['현재HP']}/{gameflow.캐릭터_최대HP(게임상태, 캐릭터)}    "
-                    f"MP {캐릭터['현재MP']}/{gameflow.캐릭터_최대MP(게임상태, 캐릭터)}"
-                    + (
-                        f"    [{gameflow.음주_표시(캐릭터.get('상태이상'))}]"
-                        if gameflow.음주_표시(캐릭터.get("상태이상"))
-                        else ""
-                    )
-                ),
-                size_hint=(1, 0.22),
-            )
+        머리글 = Label(
+            text=(
+                f"Lv.{캐릭터['레벨']}    "
+                f"HP {캐릭터['현재HP']}/{gameflow.캐릭터_최대HP(게임상태, 캐릭터)}    "
+                f"MP {캐릭터['현재MP']}/{gameflow.캐릭터_최대MP(게임상태, 캐릭터)}"
+                + (
+                    f"    [{gameflow.음주_표시(캐릭터.get('상태이상'))}]"
+                    if gameflow.음주_표시(캐릭터.get("상태이상"))
+                    else ""
+                )
+            ),
+            size_hint=(1, 0.22),
         )
+        글자_맞추기(머리글)
+        창.add_widget(머리글)
         유효 = gameflow.캐릭터_유효능력치(게임상태, 캐릭터)
         능력치판 = GridLayout(cols=3, size_hint=(1, 0.5), spacing=4)
         for 이름 in self._능력치_목록:
