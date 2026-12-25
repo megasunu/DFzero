@@ -865,14 +865,15 @@ def 글자_맞추기(라벨):
     """한 줄 글이 칸 폭보다 길면 글자 크기를 줄여 맞춘다(_이름_최소크기까지)."""
     원래크기 = 라벨.font_size
 
-    def 맞추기(inst, 폭):
+    def 맞추기(inst, *_):
         잰것 = MarkupLabel(text=inst.text, font_size=원래크기, font_name=inst.font_name)
         잰것.refresh()
         # 딱 맞추면 반올림 때문에 "..."가 붙어서 조금(3%) 남긴다
-        비율 = min(1, 폭 * 0.97 / max(1, 잰것.texture.width))
+        비율 = min(1, inst.width * 0.97 / max(1, 잰것.texture.width))
         inst.font_size = max(sp(_숫자(_이름_최소크기)), int(원래크기 * 비율))
 
-    라벨.bind(width=맞추기)
+    # 화면 밀도가 정해지면 kivy가 글자 크기를 처음 값으로 되돌려서(설정 화면) 그때도 다시 맞춘다
+    라벨.bind(width=맞추기, font_size=맞추기)
 
 
 def 이름_라벨(글, font_size, **kwargs):
