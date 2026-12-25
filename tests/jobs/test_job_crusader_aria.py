@@ -10,7 +10,8 @@ import pytest
 import gameflow as gf
 from game.data.perks.perks_class_050f import 퍽목록
 from game.system import rng
-from game.system.combat import stats
+from game.system.combat import monster_patterns, stats
+from game.system.skill import skill_run
 from tests import support
 
 용맹 = "용맹의 아리아"
@@ -206,3 +207,20 @@ def test_자동전투는_아리아_채널링을_끊지_않고_다른_아리아�
         assert p["행동자원"]["일반행동"] == 1 and not 쓴것
     else:
         assert 쓴것 == {재생} and "채널링 : 재생의 아리아" in _아리아들(p)
+
+
+def test_버프를_빼앗기면_아리아는_풀리고_몬스터가_채널링하지_않는다(monkeypatch):
+    상태, p = _크루(monkeypatch)
+    전투상태 = 상태["전투상태"]
+    gf.아군_스킬사용(상태, 용맹)
+    왕 = gf.적_목록(상태)[0]
+    왕["원본"]["특성"] = ["공어의 왕"]
+    monster_patterns.버프_강탈(전투상태, 왕, p)
+    assert _아리아들(p) == [] and not _슈퍼아머(p)
+    assert all(용맹 not in _근력_출처(q) for q in _아군(상태))
+    assert _아리아들(왕) == []
+    # 빼앗은 근력증가는 남은 지속턴 동안 몬스터의 것이다
+    assert 용맹 in _근력_출처(왕)
+    HP전 = [q["현재HP"] for q in gf.적_목록(상태)]
+    skill_run.아리아_턴시작(전투상태, 왕)
+    assert [q["현재HP"] for q in gf.적_목록(상태)] == HP전
