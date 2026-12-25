@@ -620,10 +620,12 @@ def _닫히는_팝업_막기(팝업):
     팝업.on_touch_down = lambda 터치: True
 
 
-def _긴_글_줄바꿈(라벨, *_):
+def 긴_글_줄바꿈(라벨, *_):
     """글이 라벨보다 넓으면 라벨 폭에서 줄을 바꾼다(가운데 정렬). 한 번 바꾼 라벨은 폭을 계속 따라간다."""
-    if 라벨.text_size[0] is None and 라벨.texture_size[0] <= 라벨.width:
-        return
+    if 라벨.text_size[0] is None:
+        폭, 줄높이 = 라벨.texture_size
+        if 폭 <= 라벨.width or 줄높이 * (폭 // max(1, 라벨.width) + 1) > 라벨.height:
+            return  # 한 줄에 들어가거나, 줄을 바꾸면 위아래가 넘친다
     if 라벨.halign == "auto":
         라벨.halign = "center"
     라벨.text_size = (라벨.width, None)
@@ -635,10 +637,10 @@ def _팝업_글_맞추기(팝업):
     for 라벨 in 팝업.walk(restrict=True):
         if (
             isinstance(라벨, Label)
-            and not isinstance(라벨, Button)
+            and not isinstance(라벨, (Button, 가로맞춤_라벨))
             and 라벨.text_size[0] is None
         ):
-            라벨.bind(width=_긴_글_줄바꿈, texture_size=_긴_글_줄바꿈)
+            라벨.bind(size=긴_글_줄바꿈, texture_size=긴_글_줄바꿈)
 
 
 def _다시_연_팝업_풀기(팝업):

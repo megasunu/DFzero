@@ -21,6 +21,8 @@ from kivy.metrics import dp
 from kivy.uix.togglebutton import ToggleButton
 import gameflow as gf
 from game.screens import screens_member
+from game.screens.screens_battle_popups import _전투보상팝업
+from game.screens.screens_common import 가로맞춤_라벨
 from game.system import rng
 from tests import support
 
@@ -182,7 +184,19 @@ class 파티단계:
         assert 글.texture_size[1] > 짧은글.texture_size[1]
         팝업.dismiss()
         yield 0.3
-        결과["단계"].append("팝업의 긴 글은 줄바꿈")
+        # 전투 보상의 아이템 이름은 줄을 바꾸지 않고 한 줄로 눌린다
+        보상 = _전투보상팝업(
+            ["갈라진 가죽 상의", "해진 너클", "망가진 귀걸이"], 완료=lambda: None
+        )
+        보상.open()
+        yield 0.5
+        라벨들 = [w for w in 보상.walk() if isinstance(w, 가로맞춤_라벨)]
+        assert 라벨들
+        for 라벨 in 라벨들:
+            assert 라벨.text_size[0] is None, (_글(라벨.text), 라벨.texture_size)
+        보상.dismiss()
+        yield 0.3
+        결과["단계"].append("팝업의 긴 글은 줄바꿈, 전투 보상 이름은 한 줄")
 
     def _단계_전직선택_팝업(self, 매니저):
         """전직 선택 팝업 - 귀검사 전직 5개, 격투가 넨마스터의 능력치 다시 고르기"""
