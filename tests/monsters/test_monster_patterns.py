@@ -1328,6 +1328,23 @@ def test_아군의_전체공격만_감옥에_맞는다(monkeypatch):
     assert skill_target.타겟_확장(전투상태, 아군[0], "적단일", 마녀) == [감옥]
 
 
+def test_갇힌_사람이_시한부로_쓰러지면_운석은_벌칙_없이_사라진다():
+    전투상태, 마녀, 아군 = _마녀전장("화염의 비노슈")
+    패턴 = next(
+        x for x in gf.몬스터목록["화염의 비노슈"]["패턴"].values() if x.get("감옥체력")
+    )
+    monster_actions.감옥_걸기(전투상태, 마녀, 아군[0], {**패턴, "지속턴": 1}, "시험")
+    아군[0]["디버프"] = [
+        {"이름": "시한부", "지속턴": 1, "지속턴감소": "차례끝", "차례시작부터": True}
+    ]
+    HP전 = [p["현재HP"] for p in 아군[1:]]
+    flow.턴_종료_처리(전투상태, 아군[0])
+    assert not 아군[0]["생존"]
+    assert not _감옥들(전투상태)
+    assert not _이름들(아군[0], "감옥")
+    assert [p["현재HP"] for p in 아군[1:]] == HP전  # 폭발하지 않는다
+
+
 def test_다른_캐릭터가_감옥을_때리면_넘친_데미지는_버린다(monkeypatch):
     from game.system.combat import attacks
 
