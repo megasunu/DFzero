@@ -11,12 +11,12 @@ from kivy.uix.screenmanager import Screen
 from kivy.uix.scrollview import ScrollView
 from kivy.uix.togglebutton import ToggleButton
 from kivy.uix.popup import Popup
-from kivy.uix.spinner import Spinner
 from kivy.metrics import dp
 from kivy.uix.widget import Widget
 from kivy.utils import escape_markup
 import gameflow
 from game.screens.screens_common import (
+    고르기상자,
     긴_글_줄바꿈,
     _버튼_높이,
     _버튼_폰트크기,
@@ -488,10 +488,10 @@ class 상점화면(Screen):
         )
         # 세 칸 모두 "일괄해체" 글자 너비에 맞춘 같은 크기로, 오른쪽 끝에 붙인다.
         일괄버튼 = Button(text="일괄해체", size_hint=(None, 1))
-        self.일괄등급 = Spinner(
+        self.일괄등급 = 고르기상자(
             text="커먼", values=gameflow.상점_해체_등급목록, size_hint=(None, 1)
         )
-        self.일괄부위 = Spinner(
+        self.일괄부위 = 고르기상자(
             text="전체", values=gameflow.상점_해체_탭목록, size_hint=(None, 1)
         )
 
