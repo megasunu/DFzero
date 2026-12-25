@@ -654,11 +654,15 @@ class 던전화면(Screen):
 
         self.add_widget(루트)
 
-    def 갱신(self):
-        앱 = App.get_running_app()
-        게임상태 = 앱.게임상태
-        던전상태 = 게임상태["던전상태"]
+    def on_pre_enter(self, *args):
+        # 소지품·파티에서 돌아올 때 - 거기서 쓴 포션, 바꾼 인형, 켠 스프레이가 바로 보이게
+        if App.get_running_app().게임상태.get("던전상태"):
+            self._상단글_갱신()
 
+    def _상단글_갱신(self):
+        """파티 줄과 던전 이름 줄(봉절·스프레이 남은 걸음)만 다시 쓴다 - 안내 글과 상호작용 버튼은 그대로."""
+        게임상태 = App.get_running_app().게임상태
+        던전상태 = 게임상태["던전상태"]
         파티원_정사각형_채우기(self.파티줄, 게임상태)
         # 위치·걸음수 대신 던전 이름
         self.상태라벨.text = 던전상태["맵정보"].get("지도명") or ""
@@ -667,6 +671,11 @@ class 던전화면(Screen):
         스프레이 = gameflow.스프레이_남은걸음(게임상태)
         if 스프레이 is not None:
             self.상태라벨.text += f"  스프레이 {스프레이}"
+
+    def 갱신(self):
+        게임상태 = App.get_running_app().게임상태
+        던전상태 = 게임상태["던전상태"]
+        self._상단글_갱신()
         self.지도위젯.갱신(
             던전상태["그리드"],
             던전상태["위치"],
