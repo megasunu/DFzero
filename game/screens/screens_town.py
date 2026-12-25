@@ -15,12 +15,12 @@ from kivy.uix.screenmanager import Screen
 from kivy.uix.popup import Popup
 from kivy.uix.image import Image
 from kivy.core.image import Image as CoreImage
-from kivy.uix.spinner import Spinner
 from kivy.uix.textinput import TextInput
 from kivy.metrics import dp
 
 import gameflow
 from game.screens.screens_common import (
+    고르기상자,
     게임메뉴_열기,
     _기본_초상화_코드,
     _이미지버튼,
@@ -840,7 +840,7 @@ class 주점화면(Screen):
             )
         )
         본문.add_widget(이름칸)
-        직업선택 = Spinner(
+        직업선택 = 고르기상자(
             text=gameflow.직업목록[0], values=gameflow.직업목록, size_hint=(1, 0.11)
         )
         본문.add_widget(직업선택)

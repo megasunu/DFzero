@@ -17,6 +17,7 @@ from tools.smoke.common import (
 )
 from kivy.core.image import Image as CoreImage
 from kivy.core.window import Window
+from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.button import Button
 from kivy.uix.scrollview import ScrollView
 import gameflow as gf
@@ -1096,6 +1097,67 @@ class 세계단계:
             Metrics.fontscale = 원래
         매니저.current = "마을"
         yield 0.2
+
+    def _단계_큰화면설정(self, 상태, 매니저):
+        """폰의 화면 크게 보기(밀도 3.5)와 글자 크게(1.3배)를 같이 써도 비용·스킬 이름·고르기 목록이 다 보인다"""
+        from kivy.metrics import Metrics
+        from kivy.uix.dropdown import DropDown
+
+        from game.screens.screens_battle_popups import _스킬_줄
+        from game.screens.screens_shop import _두줄_이름
+
+        원래 = Metrics.density, Metrics.fontscale
+        self.게임상태 = 상태
+        상자 = BoxLayout(orientation="vertical", size=(860, 600))
+        try:
+            Metrics.density, Metrics.fontscale = 3.5, 1.3
+            for 비용 in (
+                "1600G + 유니크 소울 4개 + 라이언 코크스 4개",
+                "150G + 레어 소울 1개 + 모순의 결정체 1개",
+            ):
+                상자.add_widget(_두줄_이름("커먼 소검", f"비용: {비용}", 0.75))
+            for 이름 in ("와일드 캐넌 스파이크", "합격 : 월령참", "고각도 슬라이딩"):
+                줄 = {"남은": "5/5", "MP": "MP 20", "행동": "[일반][보조]"}
+                상자.add_widget(_스킬_줄(이름, 줄, True)[0])
+            yield 0.3
+            _글자_안_잘림(상자, "비용과 스킬 이름")
+
+            매니저.current = "파티생성"
+            yield 0.5
+            고르기 = 매니저.current_screen.슬롯목록[0]["직업스피너"]
+            _글자_안_잘림(고르기, "직업 상자")
+            고르기.is_open = True
+            yield 0.5
+            (목록,) = [w for w in Window.children if isinstance(w, DropDown)]
+            _찍기("bigdisplay_jobs")
+            _글자_안_잘림(목록, "직업 목록")
+            고르기.is_open = False
+            yield 0.4
+
+            매니저.current = "파티관리"
+            yield 0.4
+            캐릭터 = 상태["파티"]["파티원"][0]
+            원래목록 = gf.캐릭터_습득가능_스킬
+            gf.캐릭터_습득가능_스킬 = lambda *_: []
+            try:
+                매니저.current_screen._스킬습득_팝업(캐릭터)
+            finally:
+                gf.캐릭터_습득가능_스킬 = 원래목록
+            yield 0.5
+            _찍기("bigdisplay_learn")
+            팝업 = Window.children[0]
+            빈글 = [
+                w
+                for w in 팝업.walk(restrict=True)
+                if getattr(w, "text", "").startswith("(지금 배울")
+            ]
+            assert len(빈글) == 1, 빈글
+            _글자_안_잘림(빈글[0], "배울 스킬 없음")
+            팝업.dismiss(animation=False)
+        finally:
+            Metrics.density, Metrics.fontscale = 원래
+        매니저.current = "마을"
+        yield 0.3
 
     def _단계_화면_틀(self, 매니저):
         """기준 화면 틀 - 비율이 다른 창에서 검정 여백, 터치 위치, 팝업 크기"""

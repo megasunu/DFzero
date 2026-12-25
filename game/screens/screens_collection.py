@@ -17,13 +17,13 @@ from kivy.uix.label import Label
 from kivy.uix.popup import Popup
 from kivy.uix.screenmanager import Screen
 from kivy.uix.scrollview import ScrollView
-from kivy.uix.spinner import Spinner
 from kivy.uix.togglebutton import ToggleButton
 from kivy.uix.widget import Widget
 from kivy.utils import escape_markup
 
 import gameflow
 from game.screens.screens_common import (
+    고르기상자,
     _에셋_경로,
     _버튼_폰트크기,
     뒤로키_버튼,
@@ -139,7 +139,7 @@ class 도감화면(소지품화면):
                     height=글자_높이("13sp"),
                 )
             )
-            상자 = Spinner(
+            상자 = 고르기상자(
                 text=self._장비필터[키],
                 values=선택지[키],
                 disabled=not 선택지[키],

@@ -21,10 +21,12 @@ from kivy.core.text.markup import MarkupLabel
 from kivy.clock import Clock
 from kivy.uix.modalview import ModalView
 from kivy.uix.dropdown import DropDown
+from kivy.uix.spinner import Spinner, SpinnerOption
 from kivy.uix.image import Image
 from kivy.uix.behaviors import ButtonBehavior
 from kivy.uix.scatterlayout import ScatterLayout
 from kivy.metrics import dp, sp
+from kivy.properties import ObjectProperty
 from kivy.graphics import Color, Line, Rectangle, RoundedRectangle
 from kivy.utils import escape_markup
 
@@ -862,8 +864,8 @@ def 글자_높이(font_size="15sp", 여백=None):
 
 
 # 이보다 작아야 들어가는 글은 끝을 "..."로 줄인다. 폰의 글자 크기 설정(sp)을 따라가면 큰 글자에서 이름이
-# 더 많이 잘리므로 dp다
-_이름_최소크기 = 10
+# 더 많이 잘리므로 dp다. 7은 화면 크게 보기(밀도 3.5)에서 가장 긴 강화 비용 줄이 다 들어가는 크기
+_이름_최소크기 = 7
 
 
 def 글자_맞추기(라벨):
@@ -878,7 +880,23 @@ def 글자_맞추기(라벨):
         inst.font_size = max(dp(_이름_최소크기), int(원래크기 * 비율))
 
     # 화면 밀도가 정해지면 kivy가 글자 크기를 처음 값으로 되돌려서(설정 화면) 그때도 다시 맞춘다
-    라벨.bind(width=맞추기, font_size=맞추기)
+    라벨.bind(width=맞추기, font_size=맞추기, text=맞추기)
+
+
+class _고르기항목(SpinnerOption):
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        글자_맞추기(self)
+
+
+class 고르기상자(Spinner):
+    """Spinner - 상자와 펼친 목록의 글이 칸보다 길면 글자를 줄인다."""
+
+    option_cls = ObjectProperty(_고르기항목)
+
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        글자_맞추기(self)
 
 
 def 이름_라벨(글, font_size, **kwargs):

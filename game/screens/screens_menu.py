@@ -10,7 +10,6 @@ from kivy.uix.togglebutton import ToggleButton
 from kivy.uix.checkbox import CheckBox
 from kivy.uix.label import Label
 from kivy.uix.textinput import TextInput
-from kivy.uix.spinner import Spinner
 from kivy.uix.screenmanager import Screen
 from kivy.uix.widget import Widget
 from kivy.uix.image import Image
@@ -18,6 +17,7 @@ from kivy.metrics import dp
 
 import gameflow
 from game.screens.screens_common import (
+    고르기상자,
     글자_맞추기,
     _강조색,
     _둥근상자,
@@ -264,7 +264,7 @@ class 파티생성화면(Screen):
             ),
         )
         입력줄.add_widget(슬롯["이름입력"])
-        슬롯["직업스피너"] = Spinner(
+        슬롯["직업스피너"] = 고르기상자(
             text=self._기본_직업[i],
             values=gameflow.직업목록,
             font_size="15sp",

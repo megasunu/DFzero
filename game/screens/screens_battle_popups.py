@@ -18,6 +18,7 @@ from game.screens.screens_common import (
     아이템_이름_글_찾아서,
     가로맞춤_라벨,
     글자_높이,
+    글자_맞추기,
 )
 
 
@@ -171,6 +172,8 @@ def _스킬_줄(이름, 줄, 가능):
             shorten_from="right",
             disabled=not 가능,
         )
+        if 번호 == 0:
+            글자_맞추기(칸)  # "..."로 자르기 전에 글자부터 줄인다
         칸.bind(size=lambda inst, size: setattr(inst, "text_size", size))
         칸들.add_widget(칸)
     틀.add_widget(칸들)

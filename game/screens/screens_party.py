@@ -33,6 +33,8 @@ from game.screens.screens_common import (
     능력치역할_팝업,
     스크롤_목록,
     글자_맞추기,
+    글자_높이,
+    가운데_라벨,
     닫기_버튼,
 )
 
@@ -814,10 +816,11 @@ class 파티관리화면(Screen):
             목록 = gameflow.캐릭터_습득가능_스킬(캐릭터)
             if not 목록:
                 목록틀.add_widget(
-                    Label(
-                        text="(지금 배울 수 있는 스킬이 없습니다)",
+                    가운데_라벨(
+                        "(지금 배울 수 있는 스킬이 없습니다)",
+                        "15sp",
                         size_hint=(1, None),
-                        height=dp(40),
+                        height=글자_높이() * 2,
                     )
                 )
             for 이름, 비용, 상세글 in 목록:
