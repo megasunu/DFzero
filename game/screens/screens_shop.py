@@ -25,6 +25,7 @@ from game.screens.screens_common import (
     확인_팝업,
     닫기_버튼,
     탭_줄,
+    글자_맞추기,
     이름_라벨,
     탭줄_나누기,
     글자_높이,
@@ -353,6 +354,7 @@ class 상점화면(Screen):
         행.add_widget(자세히버튼)
 
         단가라벨 = Label(text=단가글, size_hint=(0.14, 1), font_size=글자)
+        글자_맞추기(단가라벨)  # 12500G
         행.add_widget(단가라벨)
 
         수량상태 = {"값": 1}

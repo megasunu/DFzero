@@ -161,6 +161,7 @@ class 전투화면(Screen):
         super().__init__(**kwargs)
         self.선택모드 = None
         self._행동지불 = None  # 행동 선택 팝업에서 고른 수단(스킬 실행 때 넘긴다)
+        self._자동진행_예약 = Clock.create_trigger(self._자동진행, 0.4)
         self._엔진중 = False
         self.자동전투 = False  # [자동전투] 켜짐 - 이 전투 동안만(끝나면 꺼진다)
         self._그림칸 = {}  # 참가자 id -> 그 참가자의 그림 칸(공격 연출 위치)
@@ -278,7 +279,7 @@ class 전투화면(Screen):
                 self._탑승_팝업_열기(참가자)
         else:
             self.안내라벨.text = f"{참가자['이름']}의 턴 (자동 진행 중...)"
-            Clock.schedule_once(self._자동진행, 0.4)
+            self._자동진행_예약()  # 이미 예약돼 있으면 더하지 않는다
 
     def _표시_갱신(self, 게임상태):
         """상태 박스와 새 로그만 다시 그린다(반응 팝업 직전에도 쓴다)."""
@@ -712,7 +713,15 @@ class 전투화면(Screen):
     def _자동진행(self, *args):
         앱 = App.get_running_app()
         게임상태 = 앱.게임상태
-        if 게임상태 is None or 게임상태["전투상태"] is None or self._엔진중:
+        if (
+            게임상태 is None
+            or 게임상태["전투상태"] is None
+            or self._엔진중
+            or gameflow.전투_종료됨(게임상태)
+            or gameflow.아군_차례인가(
+                게임상태
+            )  # 그 사이 아군 차례가 됐으면 넘기지 않는다
+        ):
             return
         self._엔진_실행(lambda: gameflow.턴_넘기기(게임상태), lambda _: self.갱신())
 
