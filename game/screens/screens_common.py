@@ -400,6 +400,7 @@ def 탭_줄(
             shorten=True,
             shorten_from="right",
         )
+        글자_맞추기(버튼)
         버튼.bind(size=lambda inst, sz: setattr(inst, "text_size", (sz[0], None)))
         버튼.halign = "center"
         버튼.bind(on_release=lambda inst, t=탭: 고르기(t))
@@ -860,6 +861,20 @@ def 글자_높이(font_size="15sp", 여백=None):
 _이름_최소크기 = "10sp"  # 이보다 작아야 들어가는 글은 끝을 "..."로 줄인다
 
 
+def 글자_맞추기(라벨):
+    """한 줄 글이 칸 폭보다 길면 글자 크기를 줄여 맞춘다(_이름_최소크기까지)."""
+    원래크기 = 라벨.font_size
+
+    def 맞추기(inst, 폭):
+        잰것 = MarkupLabel(text=inst.text, font_size=원래크기, font_name=inst.font_name)
+        잰것.refresh()
+        # 딱 맞추면 반올림 때문에 "..."가 붙어서 조금(3%) 남긴다
+        비율 = min(1, 폭 * 0.97 / max(1, 잰것.texture.width))
+        inst.font_size = max(sp(_숫자(_이름_최소크기)), int(원래크기 * 비율))
+
+    라벨.bind(width=맞추기)
+
+
 def 이름_라벨(글, font_size, **kwargs):
     """목록 왼쪽의 한 줄 글(마크업, 왼쪽 정렬) - 칸보다 길면 "..."로 자르기 전에 글자부터 줄인다."""
     라벨 = Label(
@@ -872,17 +887,8 @@ def 이름_라벨(글, font_size, **kwargs):
         shorten_from="right",
         **kwargs,
     )
-    원래크기 = 라벨.font_size
-
-    def 맞추기(inst, 칸):
-        잰것 = MarkupLabel(text=inst.text, font_size=원래크기, font_name=inst.font_name)
-        잰것.refresh()
-        폭 = max(1, 잰것.texture.width)
-        비율 = min(1, 칸[0] / 폭)
-        inst.font_size = max(sp(_숫자(_이름_최소크기)), int(원래크기 * 비율))
-        inst.text_size = 칸
-
-    라벨.bind(size=맞추기)
+    글자_맞추기(라벨)
+    라벨.bind(size=lambda inst, 칸: setattr(inst, "text_size", 칸))
     return 라벨
 
 
