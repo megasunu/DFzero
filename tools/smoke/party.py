@@ -113,6 +113,7 @@ class 파티단계:
     def _단계_파티관리_팝업(self, 상태, 매니저):
         """파티관리 - 능력치 배분, 전직, 마스터리, 스킬강화, 퍽, 스킬습득 팝업(주제별 단계로 나눔)"""
         yield from self._단계_능력치배분_팝업(상태, 매니저)
+        yield from self._단계_확인_두번_두드리기(상태, 매니저)
         yield from self._단계_전직선택_팝업(매니저)
         yield from self._단계_마스터리선택_팝업(매니저)
         yield from self._단계_스킬강화_팝업(상태, 매니저)
@@ -132,6 +133,27 @@ class 파티단계:
         _찍기("stat_popup")
         _팝업_닫기()
         결과["단계"].append("능력치 배분 팝업")
+
+    def _단계_확인_두번_두드리기(self, 상태, 매니저):
+        """팝업의 [확인]을 빠르게 두 번 두드려도 처리는 한 번 - 닫히는 팝업은 터치를 삼킨다"""
+        from kivy.tests.common import UnitTestTouch
+
+        처리 = []
+        매니저.get_screen("파티관리")._능력치배분_팝업(
+            상태["파티"]["파티원"][0], 1, 처리.append
+        )
+        yield 0.5
+        팝업 = Window.children[0]
+        더하기 = next(w for w in 팝업.walk() if getattr(w, "text", "") == "+")
+        확인 = next(w for w in 팝업.walk() if getattr(w, "text", "") == "확인")
+        for 버튼 in (더하기, 확인, 확인):
+            손 = UnitTestTouch(*버튼.to_window(*버튼.center))
+            손.touch_down()
+            손.touch_up()
+        yield 0.5
+        assert len(처리) == 1, 처리
+        assert 팝업 not in Window.children
+        결과["단계"].append("팝업 [확인] 두 번 두드리기 - 처리는 한 번")
 
     def _단계_전직선택_팝업(self, 매니저):
         """전직 선택 팝업 - 귀검사 전직 5개, 격투가 넨마스터의 능력치 다시 고르기"""
