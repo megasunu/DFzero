@@ -135,7 +135,8 @@ class 파티단계:
         결과["단계"].append("능력치 배분 팝업")
 
     def _단계_확인_두번_두드리기(self, 상태, 매니저):
-        """팝업의 [확인]을 빠르게 두 번 두드려도 처리는 한 번 - 닫히는 팝업은 터치를 삼킨다"""
+        """팝업의 [확인]을 빠르게 두 번 두드려도 처리는 한 번 - 닫히는 팝업은 터치를 삼킨다.
+        두 손가락으로 [+]와 [확인]을 같이 누르면 먼저 닿은 [+]만 눌린다"""
         from kivy.tests.common import UnitTestTouch
 
         처리 = []
@@ -146,14 +147,23 @@ class 파티단계:
         팝업 = Window.children[0]
         더하기 = next(w for w in 팝업.walk() if getattr(w, "text", "") == "+")
         확인 = next(w for w in 팝업.walk() if getattr(w, "text", "") == "확인")
-        for 버튼 in (더하기, 확인, 확인):
+        더하기.dispatch("on_release")  # 다 나눠야 [확인]이 눌린다
+        두손 = [UnitTestTouch(*w.to_window(*w.center)) for w in (더하기, 확인)]
+        for 손 in 두손:
+            손.touch_down()
+        for 손 in 두손:
+            손.touch_up()
+        assert not 처리, "둘째 손가락은 버린다"
+        for 버튼 in (확인, 확인):
             손 = UnitTestTouch(*버튼.to_window(*버튼.center))
             손.touch_down()
             손.touch_up()
         yield 0.5
         assert len(처리) == 1, 처리
         assert 팝업 not in Window.children
-        결과["단계"].append("팝업 [확인] 두 번 두드리기 - 처리는 한 번")
+        결과["단계"].append(
+            "팝업 [확인] 두 번 두드리기 - 처리는 한 번, 두 손가락은 먼저 닿은 버튼만"
+        )
 
     def _단계_전직선택_팝업(self, 매니저):
         """전직 선택 팝업 - 귀검사 전직 5개, 격투가 넨마스터의 능력치 다시 고르기"""
