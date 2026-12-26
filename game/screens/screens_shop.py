@@ -3,6 +3,7 @@
 마을 화면(screens_town.py)에서 갈라져 나왔다. 전문직업화면과 소지품화면은 상점화면의 목록 틀을 물려받는다."""
 
 from kivy.app import App
+from kivy.clock import Clock
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.button import Button
 from kivy.uix.checkbox import CheckBox
@@ -36,11 +37,18 @@ from game.screens.screens_common import (
 
 _행_글자크기 = "16sp"  # 상점 아이템 줄의 글자 크기(이름/버튼/가격/수량 모두)
 _아랫줄_글자크기 = "13sp"  # 두 줄 이름 칸의 아랫줄(비용, 재료, 위치)
+_처음_줄수 = 24  # 상점 목록에서 바로 만드는 줄 수(한 화면보다 많게) - 나머지는 _한번_줄수씩 나눠 만든다
+_한번_줄수 = 8
 
 
 def _행_높이():
     """목록 한 줄의 높이 - 글자 크기를 따른다(픽셀로 고정하면 화면 배율이 큰 폰에서 글자가 잘린다)."""
     return 글자_높이(_행_글자크기, dp(2))
+
+
+def _줄_높이(모드):
+    """상점 목록 한 줄의 높이 - 판매 줄은 1.5배 높이(잘못 누르기 쉬웠다)."""
+    return _행_높이() * 1.5 if 모드 == "판매" else _행_높이()
 
 
 def _두줄_높이():
@@ -58,6 +66,7 @@ def _두줄_이름(윗글, 아랫글, 폭):
 
 class 상점화면(Screen):
     제목 = "상점"
+    _남은행 = _빈자리 = _나눠그리기 = None  # 목록을 나눠 만드는 중의 상태(_행_더그리기)
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
@@ -94,6 +103,7 @@ class 상점화면(Screen):
         self.골드라벨.text = f"보유 골드: {gameflow.상점_보유골드(앱.게임상태)}G"
 
     def _비우기(self):
+        self._나눠그리기_멈추기()
         self.내용틀.clear_widgets()
 
     # -------------------------------------------------
@@ -270,6 +280,7 @@ class 상점화면(Screen):
         self._아이템목록_그리기(모드, 대분류, 탭, self._목록틀)
 
     def _아이템목록_그리기(self, 모드, 대분류, 탭, 목록틀):
+        self._나눠그리기_멈추기()
         목록틀.clear_widgets()
         self._판매체크 = []  # 판매 줄마다 (부위 탭, 이름, 수량상태, 체크박스)
         self._판매_표시탭 = 탭
@@ -321,14 +332,49 @@ class 상점화면(Screen):
             목록틀.add_widget(빈라벨)
             return
 
-        for 항목 in 항목목록:
-            아이템, 최대수량 = 항목[0], 항목[1]
+        def 행_만들기(항목):
             부위 = (
                 항목[2] if len(항목) > 2 else 탭
             )  # 해체 [전체]는 장비마다 부위가 다르다
-            목록틀.add_widget(
-                self._행_생성(모드, 대분류, 부위, 아이템, 최대수량, 목록틀, 표시탭=탭)
+            return self._행_생성(
+                모드, 대분류, 부위, 항목[0], 항목[1], 목록틀, 표시탭=탭
             )
+
+        self._남은행 = (목록틀, list(항목목록), 행_만들기, _줄_높이(모드))
+        self._행_더그리기(_처음_줄수)
+        self._나눠그리기 = Clock.schedule_interval(
+            lambda _: self._행_더그리기(_한번_줄수), 0
+        )
+
+    def _행_더그리기(self, 줄수=None):
+        """목록의 다음 줄들을 그린다(None이면 남은 줄 모두). 줄이 백 개를 넘으면 한꺼번에 만드는 데 몇 초가
+        걸려, 처음 화면만 바로 만들고 나머지는 다음 프레임부터 나눠 만든다. 아직 안 만든 줄의 자리는 빈 칸이
+        채워 목록 길이와 스크롤 위치는 처음부터 같다. 더 그릴 것이 없으면 False(Clock이 멈춘다)."""
+        if not self._남은행:
+            return False
+        목록틀, 항목들, 행_만들기, 줄높이 = self._남은행
+        if self._빈자리 is not None:
+            목록틀.remove_widget(self._빈자리)
+            self._빈자리 = None
+        이번 = 항목들[:줄수]
+        del 항목들[: len(이번)]
+        for 항목 in 이번:
+            목록틀.add_widget(행_만들기(항목))
+        if not 항목들:
+            self._남은행 = None
+            return False
+        수 = len(항목들)
+        self._빈자리 = Widget(
+            size_hint=(1, None),
+            height=수 * 줄높이 + (수 - 1) * 목록틀.spacing,
+        )
+        목록틀.add_widget(self._빈자리)
+        return True
+
+    def _나눠그리기_멈추기(self):
+        if self._나눠그리기 is not None:
+            self._나눠그리기.cancel()
+        self._나눠그리기 = self._남은행 = self._빈자리 = None
 
     def _행_생성(self, 모드, 대분류, 탭, 아이템, 최대수량, 목록틀, 표시탭=None):
         if 모드 == "구매":
@@ -339,8 +385,7 @@ class 상점화면(Screen):
             단가글 = f"{gameflow.상점_판매가(아이템)}G"
 
         행높이 = _행_높이()
-        # 판매 줄은 1.5배 높이(잘못 누르기 쉬웠다)
-        줄높이 = 행높이 * 1.5 if 모드 == "판매" else 행높이
+        줄높이 = _줄_높이(모드)
         글자 = _행_글자크기  # 이 줄의 글자/버튼은 모두 같은 크기, 세로 가운데
         행 = BoxLayout(
             orientation="horizontal", size_hint=(1, None), height=줄높이, spacing=4
@@ -460,6 +505,8 @@ class 상점화면(Screen):
         return 줄
 
     def _판매체크_모두(self, 켜기):
+        if 켜기:
+            self._행_더그리기()  # 아직 안 만든 줄도 만들어 체크한다
         for *_, 체크 in getattr(self, "_판매체크", []):
             체크.active = 켜기
 
