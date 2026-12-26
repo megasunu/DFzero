@@ -561,7 +561,17 @@ class 상점화면(Screen):
     # -------------------------------------------------
 
     # 레어 무기의 고유효과/오라/스킬강화는 원소를 그대로 보이지 않고 "설명"으로 보인다
-    _상세_제외키 = {"이름", "마봉효과", "봉인원본", "고유효과", "오라", "스킬강화"}
+    # "마봉보너스"는 "마봉설명"에 같은 내용이 글로 있다
+    _상세_제외키 = {
+        "이름",
+        "마봉효과",
+        "마봉보너스",
+        "봉인원본",
+        "고유효과",
+        "오라",
+        "스킬강화",
+        "상점판매",
+    }
 
     def _자세히보기(self, 아이템):
         본문 = BoxLayout(orientation="vertical", spacing=6, padding=12)
@@ -586,7 +596,7 @@ class 상점화면(Screen):
             if 키 in self._상세_제외키 or 값 in (None, 0, "", {}, []):
                 continue
             라벨 = Label(
-                text=f"{키}: {self._값_문자열(값)}",
+                text=f"{키}: {self._값_문자열(값, 부호=키.endswith('보너스'))}",
                 size_hint=(1, None),
                 height=dp(32),
                 halign="left",
@@ -615,10 +625,11 @@ class 상점화면(Screen):
         팝업.open()
 
     @staticmethod
-    def _값_문자열(값):
+    def _값_문자열(값, 부호=True):
+        """부호: 정수에 +를 붙인다(스탯보너스) - 인형의 능력치·제작재료처럼 더하는 값이 아니면 False."""
         if isinstance(값, dict):
-            return ", ".join(
-                f"{k} {v:+d}" if isinstance(v, int) else f"{k} {v}"
+            return gameflow.상태이상효과_글(값) or ", ".join(
+                f"{k} {v:+d}" if 부호 and isinstance(v, int) else f"{k} {v}"
                 for k, v in 값.items()
             )
         if isinstance(값, (list, tuple)):
@@ -626,7 +637,7 @@ class 상점화면(Screen):
                 # 장비효과·오라 원소 - "최대MP +10", "AC +1"
                 f"{gameflow.변동대상_표시이름(v['변동대상'])} {v['변동값']:+d}"
                 if isinstance(v, dict) and isinstance(v.get("변동값"), int)
-                else str(v)
+                else (isinstance(v, dict) and gameflow.상태이상효과_글(v)) or str(v)
                 for v in 값
             )
         return str(값)
