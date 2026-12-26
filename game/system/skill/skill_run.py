@@ -25,7 +25,6 @@ from game.data.buff import summon_00
 from game.system.skill.skill_grant import (
     소환수_마릿수,
     소환수_해제,
-    상태이상_부여,
     이름있는효과_부여,
     정수_평가,
 )
@@ -1454,10 +1453,10 @@ def 아리아_시작(전투상태, 시전자, 스킬이름, 스킬데이터):
         if b["이름"] == 아리아["채널링버프"]:
             b.update(채널링=True, 아리아=True, 채널링시전턴=True)
     if not any(s.get("아리아슈퍼아머") for s in 시전자.get("상태이상") or []):
-        상태이상_부여(전투상태, 시전자, "슈퍼아머", None, 부여자=시전자)
-        for s in 시전자["상태이상"]:
-            if s["이름"] == "슈퍼아머":
-                s["아리아슈퍼아머"] = True
+        # 따로 걸린 슈퍼아머에 합치지 않는다 - 아리아가 풀릴 때 이것만 지운다
+        시전자.setdefault("상태이상", []).append(
+            {"이름": "슈퍼아머", "아리아슈퍼아머": True}
+        )
 
 
 def 아리아_턴시작(전투상태, 시전자):

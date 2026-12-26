@@ -1434,15 +1434,8 @@ def 중첩없는_상태이상_합치기(전투상태, 대상, 새항목):
     정의 = 전투상태["상태이상정의"].get(새항목["이름"])
     if 정의 is None or 정의.get("중첩") or "시전자id" in 새항목:
         return False
-    기존 = next(
-        (
-            i
-            for i in 대상.get("상태이상") or []
-            if i.get("이름") == 새항목["이름"] and "시전자id" not in i
-        ),
-        None,
-    )
-    if 기존 is None:
+    기존 = status.합칠_상태이상(대상, 새항목["이름"])
+    if 기존 is None or "시전자id" in 기존:
         return False
     if 새항목.get("지속턴") is None:
         기존.pop("지속턴", None)
