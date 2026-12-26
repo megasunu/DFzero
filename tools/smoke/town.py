@@ -7,6 +7,7 @@ from tools.smoke.common import (
     _상점_목록이름,
     _상점_탭,
     _상점_탭들,
+    _위젯_버튼,
     _찍기,
     _팝업_닫기,
     결과,
@@ -40,6 +41,7 @@ class 마을단계:
         yield from self._단계_상점_장비탭(상태, 매니저)
         yield from self._단계_상점_인형탭(상태, 매니저)
         yield from self._단계_상점_판매목록(상태, 매니저)
+        yield from self._단계_상점_긴목록(상태, 매니저)
 
     def _단계_상점_레어도색(self, 상태, 매니저):
         """상점 구매 장비 목록 - 아이템 이름의 레어도 색"""
@@ -223,6 +225,61 @@ class 마을단계:
         결과["단계"].append(
             "상점 구매/판매 목록, 판매는 체크박스(1.5배 줄, 일괄해제/일괄선택/판매 -> 체크한 것만 팔림)"
         )
+
+    def _단계_상점_긴목록(self, 상태, 매니저):
+        """상점 판매 목록이 길 때 - 줄을 나눠 만들어도 목록 길이가 처음부터 같고, [일괄선택]은 모두 체크한다"""
+        from kivy.uix.checkbox import CheckBox
+
+        상점 = 매니저.get_screen("상점")
+        장비칸 = 상태["소지품"]["장비"]
+        원래 = dict(장비칸)
+        try:
+            무기들 = [
+                n
+                for n, a in 상태["상점카탈로그"]["장비"]["무기"].items()
+                if a.get("레어도") != "치트"
+            ][:100]
+            장비칸.update({n: 장비칸.get(n, 0) + 1 for n in 무기들})
+            수 = len(gf.상점_판매목록(상태, "장비", "무기"))
+            assert 수 >= 100, 수
+
+            def 체크들():
+                return [
+                    w
+                    for w in 상점._목록틀.walk(restrict=True)
+                    if isinstance(w, CheckBox)
+                ]
+
+            상점._탭목록_그리기("판매", "장비")
+            assert 0 < len(체크들()) < 수, "처음에는 한 화면만 만든다"
+            yield 0
+            처음높이 = 상점._목록틀.minimum_height
+            for _ in range(30):
+                yield 0.1
+                if len(체크들()) == 수:
+                    break
+            assert len(체크들()) == 수, (len(체크들()), 수)
+            yield 0.1
+            assert abs(상점._목록틀.minimum_height - 처음높이) < 2, (
+                처음높이,
+                상점._목록틀.minimum_height,
+            )
+            이름들 = [n for _, n, *_ in 상점._판매체크]
+            assert 이름들 == [
+                a["이름"] for a, _ in gf.상점_판매목록(상태, "장비", "무기")
+            ], "줄 순서"
+            # 다 만들기 전에 [일괄선택]
+            상점._부위_고르기("판매", "장비", "무기")
+            _위젯_버튼(상점.내용틀, "일괄선택").trigger_action(duration=0)
+            assert len(체크들()) == 수 and all(c.active for c in 체크들())
+            yield 0.2
+            assert len(체크들()) == 수, "다 만든 뒤 또 만들지 않는다"
+            _찍기("shop_sell_long")
+        finally:
+            장비칸.clear()
+            장비칸.update(원래)
+        상점._부위_고르기("판매", "장비", "무기")
+        결과["단계"].append("상점 판매 목록 100종 - 나눠 만들기와 일괄선택")
 
     def _단계_상점_해체(self, 상태, 매니저):
         """[전문직업] 장비해체 - 장비 -> 소울/큐브 조각, [전체] 탭, 일괄해체 확인 팝업"""
