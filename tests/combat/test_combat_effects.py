@@ -17,7 +17,7 @@ import gameflow as gf
 from game.data.buff.debuff import 디버프목록
 from game.data.buff.buff import 버프목록
 from game.data.buff.status_effects import 상태이상목록
-from game.system.combat import damage, flow, hit, reactions, stats, status
+from game.system.combat import damage, flow, hit, reactions, stats, status, traits
 from game.system import skill_system as ss
 from tests import support
 from tests.combat.test_combat_skills import 정리, 참가자_요약
@@ -190,7 +190,7 @@ def test_중첩없는_상태이상은_다시_걸어도_하나이고_긴_지속�
     assert _지속턴들(대상, "넘어짐") == [남는턴]
 
 
-def test_중첩없는_상태이상을_다시_걸면_해제난이도는_높은_쪽이고_부여버프는_한_번이다():
+def test_중첩없는_상태이상을_다시_걸면_해제난이도는_높은_쪽이고_석화의_보호률은_한_번이다():
     전투상태 = _전투(시드=31)["전투상태"]
     대상 = _아군(전투상태, 1)
     ss.상태이상_부여(전투상태, 대상, "넘어짐", 2, 해제난이도=14)
@@ -199,7 +199,29 @@ def test_중첩없는_상태이상을_다시_걸면_해제난이도는_높은_�
     for _ in range(2):
         ss.상태이상_부여(전투상태, 대상, "석화", 1)
     assert _지속턴들(대상, "석화") == [1]
-    assert [b["이름"] for b in 대상["버프"]].count("보호률증가") == 1
+    assert stats.유효_보호률(전투상태, 대상) == 5
+
+
+@pytest.mark.parametrize("무기경로", [False, True])
+def test_석화는_어떻게_걸려도_걸린_동안만_보호률_5이고_보호률증가와_겹치지_않는다(
+    무기경로,
+):
+    """마봉·무기·몬스터가 건 석화에는 보호률이 없었고, 스킬(공어 가시)이 건 석화는 풀린 뒤에도 전투 끝까지 남았다."""
+    전투상태 = _전투(시드=31)["전투상태"]
+    대상 = _아군(전투상태, 1)
+    전 = stats.유효_보호률(전투상태, 대상)
+    if 무기경로:
+        효과 = {"종류": "상태이상", "이름": "석화", "지속턴": 1}
+        traits.상태이상_효과_적용(전투상태, 대상, 대상, 효과, "마봉")
+    else:
+        ss.상태이상_부여(전투상태, 대상, "석화", 1)
+    assert stats.유효_보호률(전투상태, 대상) == 전 + 5
+    대상["버프"].append({"이름": "보호률증가", "지속턴": 9})
+    assert stats.유효_보호률(전투상태, 대상) == 전 + 5
+    대상["버프"].pop()
+    flow.턴_시작_처리(전투상태, 대상)  # 1턴이 다 돼 풀린다
+    assert not _지속턴들(대상, "석화")
+    assert stats.유효_보호률(전투상태, 대상) == 전
 
 
 def test_중첩있는_상태이상은_다시_걸면_인스턴스가_늘어난다():
