@@ -3,6 +3,7 @@
 import pytest
 
 import gameflow as gf
+from game.data.buff.job_status import 직업상태변화목록
 from game.system import rng
 from game.system import skill_system as ss
 from game.system.combat import flow, hit, hit_effects, stats, status
@@ -465,3 +466,11 @@ def test_부동명왕진은_큐브조각이_모자라면_쓸_수_없다(monkeypa
     상태, p, _, _ = _13레벨_아수라(monkeypatch, 큐브=4)
     가능, 사유 = ss.사용_가능여부(상태["전투상태"], p, _스킬("부동명왕진"))
     assert not 가능 and "무색 큐브 조각" in 사유
+
+
+def test_살의의_파동_스킬_설명의_피해가_상태변화_정의와_같다():
+    """설명이 옛 값(1d4+주문시전보정치)으로 남아 있었다."""
+    공격 = 직업상태변화목록["살의의 파동"]["효과"]["적턴시작공격"]
+    설명 = gf.스킬데이터모음_생성()["살의의 파동"]["설명"]
+    assert f"턴이 시작될 때마다 {공격['데미지']}의 {공격['공격타입']} 피해" in 설명
+    assert f"DC {공격['난이도']}" in 설명
