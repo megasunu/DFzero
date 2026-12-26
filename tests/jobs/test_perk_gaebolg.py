@@ -9,7 +9,7 @@ from game.data.perks.perks_class_030f import 퍽목록 as 거너퍽
 from game.system import character_data_system as 캐릭터데이터
 from game.system import character_levelup_system as 레벨업
 from game.system import rng, skill_system
-from game.system.combat import damage, monster_actions, stats, traits
+from game.system.combat import damage, monster_actions, stats, status, traits
 from game.system.skill import skill_grant
 from tests import support
 
@@ -175,6 +175,30 @@ def test_게이볼그가_있으면_조종사는_탑승해_무적이고_상태이
     assert damage.피해_적용(전투상태, p, 50, 공격자=적[0], 공격측=적[0]) == 0
     skill_grant.상태이상_부여(전투상태, p, "기절", 2)
     assert not any(s["이름"] == "기절" for s in p["상태이상"])
+
+
+def test_탑승한_조종사는_감옥에_갇히지_않고_타지_않은_아군은_갇힌다():
+    상태, p, 기체, 적 = _전장([왼팔])
+    전투상태 = 상태["전투상태"]
+    귀검사 = next(q for q in gf.아군_목록(상태) if q["원본"]["직업"] == "귀검사")
+    감옥패턴 = {"이름": "얼음감옥", "감옥체력": "5", "지속턴": 10}
+    for 대상 in (p, 귀검사):
+        monster_actions.감옥_걸기(전투상태, 적[0], 대상, 감옥패턴, "시험")
+    assert status.살아있는_감옥(전투상태, p) is None
+    assert status.살아있는_감옥(전투상태, 귀검사) is not None
+
+
+def test_혼란에_걸린_게이볼그는_타고_있는_조종사를_치지_않는다():
+    상태, p, 기체, 적 = _전장([왼팔, 왼팔])
+    전투상태 = 상태["전투상태"]
+    귀검사 = next(q for q in gf.아군_목록(상태) if q["원본"]["직업"] == "귀검사")
+    기체["상태이상"].append({"이름": "혼란", "지속턴": 9, "아군공격확률": 1})
+    assert status.혼란_반전_굴림(전투상태, 기체) == [귀검사]
+    귀검사["생존"] = False  # 칠 동료가 조종사뿐이면 원래 적을 친다
+    assert status.혼란_반전_굴림(전투상태, 기체) is None
+    귀검사["생존"] = True
+    귀검사["상태이상"].append({"이름": "혼란", "지속턴": 9, "아군공격확률": 1})
+    assert p in status.혼란_동료들(전투상태, 귀검사)  # 게이볼그가 아닌 아군은 그대로
 
 
 def test_게이볼그를_부르기_전에는_탑승하지_않는다():
