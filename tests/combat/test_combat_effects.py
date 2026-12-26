@@ -17,7 +17,7 @@ import gameflow as gf
 from game.data.buff.debuff import 디버프목록
 from game.data.buff.buff import 버프목록
 from game.data.buff.status_effects import 상태이상목록
-from game.system.combat import damage, flow, hit, reactions, stats, status
+from game.system.combat import damage, flow, hit, reactions, stats, status, traits
 from game.system import skill_system as ss
 from tests import support
 from tests.combat.test_combat_skills import 정리, 참가자_요약
@@ -200,6 +200,30 @@ def test_중첩없는_상태이상을_다시_걸면_해제난이도는_높은_�
         ss.상태이상_부여(전투상태, 대상, "석화", 1)
     assert _지속턴들(대상, "석화") == [1]
     assert [b["이름"] for b in 대상["버프"]].count("보호률증가") == 1
+
+
+@pytest.mark.parametrize("길", ["스킬", "몬스터"])
+def test_석화의_보호률증가는_석화와_함께_끝난다(길):
+    전투상태 = _전투(시드=31)["전투상태"]
+    대상, 건사람 = _아군(전투상태, 1), _아군(전투상태, 0)
+    원래 = stats.유효_보호률(전투상태, 대상)
+
+    def 걸기(지속턴):
+        if 길 == "스킬":
+            ss.상태이상_부여(전투상태, 대상, "석화", 지속턴)
+        else:  # 이블아이 석화광선·인형사
+            효과 = {"종류": "상태이상", "이름": "석화", "지속턴": 지속턴}
+            traits.상태이상_효과_적용(전투상태, 건사람, 대상, 효과, "시험")
+
+    걸기(1)
+    걸기(2)  # 긴 쪽으로 합쳐지면 버프도 따라간다
+    assert _지속턴들(대상, "석화") == [2]
+    assert stats.유효_보호률(전투상태, 대상) == 원래 + 5
+    flow.턴_시작_처리(전투상태, 대상)
+    assert stats.유효_보호률(전투상태, 대상) == 원래 + 5
+    flow.턴_시작_처리(전투상태, 대상)
+    assert _지속턴들(대상, "석화") == []
+    assert stats.유효_보호률(전투상태, 대상) == 원래
 
 
 def test_중첩있는_상태이상은_다시_걸면_인스턴스가_늘어난다():
