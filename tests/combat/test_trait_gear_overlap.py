@@ -9,7 +9,7 @@ from support import 주사위고정, 추가행동_전장
 from game.data.job_skill.job_skill_040f_mage import 스킬목록 as 마법사스킬
 from game.data.perks.perks_class_040f import 퍽목록 as 마법사퍽
 from game.system import rng
-from game.system.combat import attacks, element, reactions, stats
+from game.system.combat import attacks, element, reactions, stat_breakdown, stats
 
 반격 = {"데미지": "보정공격력", "명중률": "보정명중률"}
 
@@ -55,6 +55,30 @@ def test_말딸이_올린_민첩은_AC에도_들어간다(전장):
     전 = stats.최종AC(전투상태, p)
     p["원본"]["보유특성"].append("말딸")
     assert stats.유효_능력치값(전투상태, p, "민첩") % 2 == 0
+    assert stats.최종AC(전투상태, p) == 전 + 1
+
+
+def test_말딸의_민첩도_자세한_로그의_AC_내역에_민첩으로_나온다(전장):
+    전투상태, p, _ = 전장
+    전투상태["상세로그"] = True
+    p["원본"]["민첩"] = 11
+    p["원본"]["보유특성"].append("말딸")
+    내역 = stat_breakdown.AC_내역(전투상태, p)
+    assert sum(값 for _, 값 in 내역) == stats.최종AC(전투상태, p)
+    assert "민첩" in dict(내역) and "기타" not in dict(내역)
+
+
+def test_가죽숙달의_민첩은_AC에도_들어간다():
+    상태, p, _ = 추가행동_전장()
+    전투상태, 카탈로그 = 상태["전투상태"], 상태["상점카탈로그"]["장비"]
+    for 부위 in ("상의", "하의", "어깨", "벨트", "신발"):
+        p["장비데이터"][부위] = next(
+            v for v in 카탈로그[부위].values() if v["재질"] == "가죽"
+        )
+    p["원본"]["민첩"] = 11
+    p["원본"]["보유특성"] = ["가죽숙련"]
+    전 = stats.최종AC(전투상태, p)
+    p["원본"]["보유특성"].append("가죽숙달")
     assert stats.최종AC(전투상태, p) == 전 + 1
 
 
