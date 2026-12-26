@@ -208,7 +208,7 @@ def _몬스터_상태이상_부여(전투상태, 대상, 이름, 지속턴, 상�
         status.면역_로그(전투상태, 대상, 이름)
         return
     목록 = 대상.setdefault("상태이상", [])
-    기존 = next((i for i in 목록 if i.get("이름") == 이름), None)
+    기존 = status.합칠_상태이상(대상, 이름)
     if 기존 is not None and not 상태정의.get("중첩"):
         if 지속턴 is not None:
             기존["지속턴"] = 지속턴
