@@ -11,6 +11,7 @@ from game.controller import ctl_battle_log
 from game.system import monster_ai, rng
 from game.system import skill_system as ss
 from game.system.combat import attacks, flow, monster_actions
+from game.system.skill import skill_turn
 from tests import support
 
 
@@ -356,3 +357,86 @@ def test_혼란_몬스터의_전체_패턴은_은신한_몬스터도_맞힌다(�
     _혼란(적[0], 확률=1)
     맞은 = _몬스터_패턴_실행(전투상태, 적[0], 아군[0], monkeypatch, "적전체")
     assert sorted(맞은) == sorted(p["이름"] for p in 적[1:])
+
+
+# ------------------------------------------------------------------ 캐스팅·차징, 이어지는 공격
+
+
+@pytest.mark.parametrize("종류", ["캐스팅", "차징"])
+def test_혼란이면_캐스팅하거나_차징한_스킬도_동료를_친다(전장, monkeypatch, 종류):
+    전투상태, 적, 아군 = 전장
+    support.주사위고정(monkeypatch, 20)
+    _확률굴림(monkeypatch, 0.0)
+    _동료고르기(monkeypatch, 1)
+    스킬 = _스킬(타겟="적단일", 타입=[종류])
+    전투상태["스킬정의"] = {**전투상태["스킬정의"], "시험": 스킬}
+    전투상태["현재턴"] = 전투상태["참가자"].index(아군[0])
+    flow.턴_시작_처리(전투상태, 아군[0])
+    ss.스킬_실행(전투상태, 아군[0], "시험", 스킬, 중심대상=적[0])
+    _혼란(아군[0])  # 쏠 때의 상태를 본다
+    시작 = len(전투상태["로그"])
+    skill_turn.캐스팅_발사(전투상태, 아군[0])
+    assert _맞은_대상(전투상태, 시작) == [아군[2]["이름"]]
+
+
+def test_혼란이면_몬스터가_캐스팅한_패턴도_다른_몬스터를_친다(전장, monkeypatch):
+    전투상태, 적, 아군 = 전장
+    support.주사위고정(monkeypatch, 20)
+    _확률굴림(monkeypatch, 0.0)
+    _동료고르기(monkeypatch, 1)
+    패턴 = {
+        "이름": "시험 광선",
+        "타입": "공격패턴",
+        "타겟": "적단일",
+        "속성": "무속성",
+        "데미지": "1",
+        "공격타입": "타격",
+        "명중률": "근력판정",
+        "공격횟수": 1,
+        "차지": {"우선도": -1},
+    }
+    monkeypatch.setattr(monster_ai, "행동_선택", lambda p: 패턴)
+    monkeypatch.setattr(monster_ai, "타겟_선택", lambda *a, **k: 아군[0])
+    전투상태["현재턴"] = 전투상태["참가자"].index(적[0])
+    flow.턴_시작_처리(전투상태, 적[0])
+    monster_actions.몬스터_턴_실행(전투상태, 적[0])  # 차징 시작
+    _혼란(적[0])
+    시작 = len(전투상태["로그"])
+    적[0]["캐스팅발사"] = True  # 밀린 차례(flow가 세운다)
+    monster_actions.몬스터_턴_실행(전투상태, 적[0])  # 밀린 차례
+    assert _맞은_대상(전투상태, 시작) == [적[2]["이름"]]
+
+
+def test_혼란으로_동료를_친_스킬의_연계기도_그_동료를_친다(전장, monkeypatch):
+    전투상태, 적, 아군 = 전장
+    support.주사위고정(monkeypatch, 20)
+    _혼란(아군[0])
+    _확률굴림(monkeypatch, 0.0)
+    _동료고르기(monkeypatch, 1)
+    아군[0]["원본"]["보유스킬"] += ["귀연참", "귀연참 : 극"]
+    아군[0]["현재MP"] = 100
+    시작 = len(전투상태["로그"])
+    ss.스킬_실행(
+        전투상태,
+        아군[0],
+        "귀연참",
+        전투상태["스킬정의"]["귀연참"],
+        중심대상=적[0],
+    )
+    assert set(_맞은_대상(전투상태, 시작)) == {아군[2]["이름"]}
+    assert any("극" in str(x.get("스킬")) for x in 전투상태["로그"][시작:])
+
+
+def test_혼란으로_동료에게_던진_투척은_이중투척의_두_번째도_그_동료에게_간다(
+    전장, monkeypatch
+):
+    전투상태, 적, 아군 = 전장
+    support.주사위고정(monkeypatch, 20)
+    _혼란(아군[0])
+    _확률굴림(monkeypatch, 0.0)
+    _동료고르기(monkeypatch, 1)
+    ss.이름있는효과_부여(전투상태, 아군[0], "이중투척")
+    시작 = len(전투상태["로그"])
+    스킬 = _스킬(타겟="적단일", 타입=["투척"])
+    ss.스킬_실행(전투상태, 아군[0], "시험", 스킬, 중심대상=적[0])
+    assert _맞은_대상(전투상태, 시작) == [아군[2]["이름"]] * 2
