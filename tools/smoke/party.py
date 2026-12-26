@@ -21,11 +21,23 @@ from kivy.core.text import Label as CoreLabel
 from kivy.metrics import dp
 from kivy.uix.togglebutton import ToggleButton
 import gameflow as gf
+from game.data.equipment.eq_03_accessory_set import 장비세트목록
 from game.screens import screens_member
 from game.screens.screens_battle_popups import _전투보상팝업
 from game.screens.screens_common import 가로맞춤_라벨
 from game.system import rng
 from tests import support
+
+
+def _천세트_장비(장비목록):
+    """능력치를 올리는 세트(스탯보너스)의 구성품 하나"""
+    세트 = next(
+        s
+        for s in 장비세트목록.values()
+        if "스탯보너스" in (s.get("효과") or {}) and s.get("구성품")
+    )
+    이름 = 세트["구성품"][0]
+    return next(부위[이름] for 부위 in 장비목록.values() if 이름 in 부위)
 
 
 class 파티단계:
@@ -713,6 +725,23 @@ class 파티단계:
         _찍기("equip_detail_set")
         _팝업_닫기()
         yield 0.3
+        # 수치 칸에 없는 효과(마법봉인 능력)와 세트의 능력치도 읽을 수 있는 글로 보인다
+        장비목록 = 상태["상점카탈로그"]["장비"]
+        for 아이템, 있어야 in (
+            (장비목록["무기"]["마법의 강타 소검"], "강타 - 최종 데미지 +10%"),
+            (_천세트_장비(장비목록), "세트 효과: 지능 +2, 지혜 +2, 매력 +2"),
+        ):
+            screens_member._아이템_상세_팝업(아이템)
+            yield 0.3
+            글 = " ".join(
+                w.text
+                for w in Window.children[0].walk(restrict=True)
+                if isinstance(w, Label)
+            )
+            assert 있어야 in 글, (있어야, 글)
+            _찍기(f"equip_detail_{아이템['이름'].replace(' ', '_')}")
+            _팝업_닫기()
+            yield 0.3
         결과["단계"].append(
             "장비 교체 팝업 분류 탭(무기 종류/방어구 재질, 다른 직업군 무기 숨김), 줄 높이, "
             "숙련 재질 탭으로 열기, 세트 상세(구성·효과)"
