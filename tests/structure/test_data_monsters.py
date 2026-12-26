@@ -245,6 +245,8 @@ def test_도감_출현장소는_몬스터마다_하나씩_있다():
     assert set(도감_출현장소) == set(gf.몬스터목록)
     for 이름, 장소 in 도감_출현장소.items():
         assert isinstance(장소, (str, list)) and 장소, 이름
+        # 화면에 그대로 보인다 - 황금 고블린 글에 내부 모듈 이름(dungeon_system)이 섞여 있었다
+        assert "_" not in str(장소), (이름, 장소)
 
 
 def test_프라그_패턴은_십장과_투척십장을_합친_것이다():

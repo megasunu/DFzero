@@ -65,6 +65,7 @@ def _아이템_요약(아이템):
     for 스탯, 값 in (아이템.get("스탯보너스") or {}).items():
         if 값:
             조각.append(f"{스탯}{값:+d}")
+    조각 += gameflow.장비_효과글(아이템)
     if 아이템.get("설명"):  # 레어 무기의 고유 효과
         조각.append(아이템["설명"])
     return "\n".join(조각)
