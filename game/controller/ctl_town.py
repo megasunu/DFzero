@@ -3,7 +3,12 @@
 
 from game.data.buff.status_effects import 상태이상목록
 from game.system import drink_system, town_system
-from game.controller.ctl_party import 내아내몬_보유, 인형_동기화, 파티_최대치로_회복
+from game.controller.ctl_party import (
+    내아내몬_보유,
+    인형_동기화,
+    캐릭터_최대HP,
+    캐릭터_최대MP,
+)
 from game.controller.ctl_registry import 던전_레지스트리
 from game.controller.ctl_session import 자동_저장
 
@@ -44,6 +49,7 @@ def 이동가능던전목록(게임상태):
 
 
 def 휴식(게임상태):
+    """마을 [휴식] - 파티원과 모험단 숙소에서 대기 중인 동료 모두 회복한다(2026-12-26 사용자 결정)."""
     # 인형은 마을 휴식으로 사라진다(인형사) - 내아내몬 보유자가 있으면 남아서 같이 회복한다
     인형 = 게임상태["파티"].get("인형")
     if 인형 and 내아내몬_보유(게임상태):
@@ -51,14 +57,17 @@ def 휴식(게임상태):
         인형["현재HP"] = 인형["기본최대HP"]
     else:
         게임상태["파티"]["인형"] = None
-    town_system.휴식_처리(게임상태["파티"])
-    for 캐릭터 in 게임상태["파티"]["파티원"]:  # 취기/만취는 휴식으로 풀린다
+    전원 = 게임상태["파티"]["파티원"] + 게임상태.get("모험단숙소", [])
+    town_system.휴식_처리({"파티원": 전원})
+    for 캐릭터 in 전원:  # 취기/만취는 휴식으로 풀린다
         캐릭터["상태이상"] = drink_system.휴식_해제(
             캐릭터.get("상태이상") or [], 상태이상목록
         )
         캐릭터.pop("무기속성부여", None)  # 속성 플라스크도 휴식 전까지
     # town_system은 장비를 모르므로 장비 반영 최대치로 다시 채운다.
-    파티_최대치로_회복(게임상태)
+    for 캐릭터 in 전원:
+        캐릭터["현재HP"] = 캐릭터_최대HP(게임상태, 캐릭터)
+        캐릭터["현재MP"] = 캐릭터_최대MP(게임상태, 캐릭터)
 
 
 def 던전_열림(게임상태, 던전파일명):
