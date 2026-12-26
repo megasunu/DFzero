@@ -1284,7 +1284,9 @@ def _대체행동_대상(전투상태, 참가자, 상대들, 대체):
     후보 = [
         p
         for p in 상대들
-        if p["생존"] and any(s["이름"] == 상태이름 for s in p.get("상태이상", []))
+        if p["생존"]
+        and any(s["이름"] == 상태이름 for s in p.get("상태이상", []))
+        and not status.상태이상_플래그(전투상태, p, "지정불가")  # 은신은 고르지 않는다
     ]
     if 후보:
         return 대체["패턴"], rng.대상.choice(후보)
