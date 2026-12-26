@@ -17,7 +17,7 @@ import gameflow as gf
 from game.data.buff.debuff import 디버프목록
 from game.data.buff.buff import 버프목록
 from game.data.buff.status_effects import 상태이상목록
-from game.system.combat import damage, flow, hit, stats, status
+from game.system.combat import damage, flow, hit, reactions, stats, status
 from game.system import skill_system as ss
 from tests import support
 from tests.combat.test_combat_skills import 정리, 참가자_요약
@@ -441,6 +441,17 @@ def test_탈과_다른_피격_반응은_위상변화_탈_피해감소_순서로_
     전 = p["현재HP"]
     damage.피해_적용(전투상태, p, 대가 + 20, 피해감소무시=True, 공격자=적)
     assert p["현재HP"] == 전 - 대가 and p["전투당_특성사용횟수"]["탈"] == 1
+
+
+def test_회피_반응은_명중값_끝의_0을_떼고_묻고_적는다():
+    """취기처럼 소수가 섞이는 효과가 있으면 "명중 17.0 vs AC 15"로 묻던 것."""
+    전투상태, p, 적, _ = _탈_전투(보유=("크라우치",))
+    상황들 = []
+    전투상태["반응선택"] = lambda _p, _후보, 상황: 상황들.append(상황) or 0
+    판정 = {"성공": True, "명중결과": 17.0, "대상AC": 15.5}
+    결과 = reactions.피격판정_반응(전투상태, 적, p, 판정)
+    assert "(명중 17 vs AC 15.5)" in 상황들[0]
+    assert not 결과["성공"] and "(명중 17 vs AC 15.5)" in str(전투상태["로그"][-1])
 
 
 def test_반응스킬_전투(golden):
