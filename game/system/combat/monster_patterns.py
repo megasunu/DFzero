@@ -6,6 +6,7 @@ monster_actions.py(몬스터 턴 진행·캐스팅·감옥·소환)에서 갈라
 from game.system import rng
 from game.system import character_data_system as 캐릭터데이터
 from game.system.combat import (
+    channeling,
     control,
     core,
     damage,
@@ -708,7 +709,8 @@ def 빼앗을_버프(대상):
 
 def 버프_강탈(전투상태, 공격자, 대상):
     """특성 "명중시버프강탈" - 대상의 버프 하나를 무작위로(값이 "전부"면 모두) 빼앗아 자신의 버프로 옮긴다.
-    "버프강탈회복"이 있으면 빼앗은 버프 하나마다 그 수식만큼 자신을 회복한다(공어의 왕)."""
+    "버프강탈회복"이 있으면 빼앗은 버프 하나마다 그 수식만큼 자신을 회복한다(공어의 왕).
+    채널링 표시("채널링 : OO")는 옮기지 않는다 - 대상의 채널링이 풀릴 뿐이다(아리아면 올린 근력·지능도 사라진다)."""
     방식 = traits.특성_항목(전투상태, 공격자, "명중시버프강탈")
     if not 방식:
         return
@@ -716,8 +718,15 @@ def 버프_강탈(전투상태, 공격자, 대상):
     if not 후보:
         return
     빼앗은것 = 후보 if 방식 == "전부" else [rng.대상.choice(후보)]
+    # 채널링은 맨 뒤에 - 풀릴 때 아리아가 건 버프를 지우므로 그 전에 빼앗는다
+    빼앗은것 = sorted(빼앗은것, key=channeling.채널링_표시인가)
     for 빼앗음 in 빼앗은것:
+        if channeling.채널링_표시인가(빼앗음):
+            channeling.채널링_해제(전투상태, 대상, 빼앗음, "빼앗김")
+            continue
         대상["버프"].remove(빼앗음)
+        # 이제 빼앗은 쪽의 버프다 - 아리아가 풀려도 남은 지속턴만큼 간다
+        빼앗음.pop("아리아시전자id", None)
         공격자.setdefault("버프", []).append(빼앗음)
         core.로그(
             전투상태,
