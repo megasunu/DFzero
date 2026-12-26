@@ -9,7 +9,7 @@ import pytest
 
 import gameflow as gf
 from game.data.perks.perks_class_050f import 퍽목록
-from game.system import rng
+from game.system import rng, skill_system
 from game.system.combat import monster_patterns, stats
 from game.system.skill import skill_run
 from tests import support
@@ -156,6 +156,16 @@ def test_다른_행동을_하면_아리아가_풀리고_올린_근력과_슈퍼�
     gf.아군_스킬사용(상태, "수호의 축복")
     assert _아리아들(p) == [] and not _슈퍼아머(p)
     assert all(용맹 not in _근력_출처(q) for q in _아군(상태))
+
+
+def test_아리아가_풀려도_따로_걸린_슈퍼아머는_남는다(monkeypatch):
+    상태, p = _크루(monkeypatch)
+    skill_system.상태이상_부여(상태["전투상태"], p, "슈퍼아머", 5)
+    gf.아군_스킬사용(상태, 용맹)
+    p = _차례까지(상태, p["원본"])
+    gf.아군_스킬사용(상태, "수호의 축복")
+    assert _아리아들(p) == []
+    assert [s["지속턴"] for s in p["상태이상"] if s["이름"] == "슈퍼아머"] == [4]
 
 
 def test_아리아는_3턴이_지나면_끝나고_슈퍼아머도_풀린다(monkeypatch):

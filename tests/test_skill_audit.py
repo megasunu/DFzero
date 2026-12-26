@@ -21,7 +21,8 @@ from game.controller import ctl_battle, ctl_battle_log
 from game.system import rng
 from game.system.item import equipment_system
 from game.system import skill_system as ss
-from game.system.combat import flow
+from game.system.skill import skill_turn
+from game.system.combat import attacks, flow
 from tests import support
 
 스킬데이터 = gf.스킬데이터모음_생성()
@@ -283,6 +284,57 @@ def test_스킬강화는_그_스킬의_피해를_1점5배_MP를_2배로_한다(�
     for a, b in zip(기본["타격"], 강화["타격"]):
         if a:
             assert b in (math.floor(a * 1.5), math.ceil(a * 1.5)), (스킬, a, b)
+
+
+def _늦은_피해(스킬, 강화, monkeypatch):
+    """스킬을 쓴 뒤 네 차례가 두 번 도는 동안 적들이 그 스킬로 받은 피해(주사위 12 고정) - 피해가 라운드 끝이나
+    채널링이 풀릴 때 들어가는 스킬용. 다른 사람은 아무것도 하지 않는다."""
+    상태, 시전자 = _전장(스킬)
+    전투상태 = 상태["전투상태"]
+    if 강화:
+        시전자["원본"]["스킬강화"] = {
+            "스킬": 스킬,
+            "최종피해배율": 1.5,
+            "MP소모배율": 2,
+        }
+    시전자["원본"]["보유특성"] = []  # 터렛처럼 따로 치는 특성은 뺀다
+    _조건_갖추기(상태, 시전자, 스킬)
+    적들 = [p for p in 전투상태["참가자"] if p["진영"] == "적"]
+    for p in 적들:
+        p["현재HP"] = 10**6
+    support.주사위고정(monkeypatch, 12)
+    gf.아군_스킬사용(상태, 스킬, 중심대상=적들[0])
+    쓴뒤 = [p["현재HP"] for p in 적들]
+    if 스킬데이터[스킬].get("채널링종료공격"):
+        skill_turn.채널링공격_턴종료(전투상태, 시전자)  # 쓴 차례
+        skill_turn.채널링공격_턴종료(전투상태, 시전자)  # 쓰지 않고 넘긴 차례
+    for _ in range(2):  # 카운트다운은 다음 라운드 끝에 터진다
+        attacks.라운드종료_지속공격(전투상태)  # 장판
+        skill_turn.라운드종료_처리(전투상태)  # 붙인 메카
+        전투상태["라운드"] += 1
+    return [a - p["현재HP"] for a, p in zip(쓴뒤, 적들)]
+
+
+@pytest.mark.parametrize(
+    "스킬",
+    [
+        "귀신 : 사야",
+        "스팅어",
+        "용암지대 생성물약",
+        "애시드 클라우드",
+        "양자폭탄",
+        "랜드러너",
+        "카운트다운",
+        "광충노도",
+    ],
+)
+def test_스킬강화는_라운드_끝과_채널링_끝에_들어가는_피해에도_걸린다(monkeypatch, 스킬):
+    기본 = _늦은_피해(스킬, False, monkeypatch)
+    강화 = _늦은_피해(스킬, True, monkeypatch)
+    assert sum(기본) > 0
+    # 라운드마다 올림이라 두 라운드면 2까지 더 나올 수 있다
+    for a, b in zip(기본, 강화):
+        assert a * 1.5 <= b <= a * 1.5 + 2, (스킬, 기본, 강화)
 
 
 # 엔진이 읽지 않아도 되는 키 - 이유와 함께. 새 키를 데이터에 넣으면 엔진이 읽거나 여기에 이유를 적는다.
