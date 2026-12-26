@@ -651,7 +651,8 @@ def test_만취_아군은_조종할_수_없고_수면이나_무작위_행동을_
     monkeypatch.setattr(rng.확률, "random", lambda: 0.0)
     monkeypatch.setattr(rng.주사위, "randint", lambda a, b: (a, b) and 3)
     ctl_battle._만취_턴(상태, 현재)
-    assert {"이름": "수면", "지속턴": 3} in 현재["상태이상"]
+    # 이번 턴이 셋 중 하나라 앞으로 두 차례를 더 막는다
+    assert {"이름": "수면", "지속턴": 2} in 현재["상태이상"]
     assert 현재["행동자원"]["일반행동"] == 0
     assert 전투상태["로그"][-1]["행동"] == "만취 - 곯아떨어졌다(수면 3턴)"
     ctl_battle._만취_턴(상태, 현재)
