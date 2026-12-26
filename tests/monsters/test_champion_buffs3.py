@@ -6,8 +6,16 @@ import pytest
 import gameflow as gf
 from game.data.monster import monster_title
 from game.system import rng
-from game.system.combat import attacks, damage, flow, formula, monster_actions, stats
-from tests.support import 새게임, 전투_열기
+from game.system.combat import (
+    attacks,
+    damage,
+    flow,
+    formula,
+    monster_actions,
+    reactions,
+    stats,
+)
+from tests.support import 새게임, 성장, 전투_열기
 
 
 def _챔피언(이름="고블린", 버프=()):
@@ -62,6 +70,15 @@ def test_3단계_버프가_모두_뽑기목록에_있다():
         ("무기공격력+2", False, {"무기공격"}),
         ("(차수)d8+주문시전보정치", False, {"주사위공격"}),
         ("(차수+1)d4+주문시전보정치", False, {"주사위공격"}),
+        # 차수를 다르게 적은 식도 차수 주사위다(썬버스트, 개틀링건, 레이저 라이플)
+        ("(1+차수)d6+주문시전보정치", False, {"주사위공격"}),
+        ("(2+3차수)d4", False, {"주사위공격"}),
+        ("(2차수+1)d8", False, {"주사위공격"}),
+        (
+            "(차수)x(1d6+주문시전보정치)",
+            False,
+            set(),
+        ),  # 플루토 - 주사위 개수가 차수가 아니다
         ("1d8+주문시전보정치", False, set()),
         ("1d8", True, {"무기공격"}),  # 일반공격취급
     ],
@@ -98,6 +115,49 @@ def test_이뮨_물리_챔피언에게_일반공격은_피해가_없다(monkeypa
     _주사위(monkeypatch, 20)
     결과 = attacks.일반공격_실행(전투상태, 아군, 챔피언)
     assert 결과["판정"]["성공"] and 챔피언["현재HP"] == 999
+
+
+def _거너_전투(버프):
+    """레벨 14 런처 한 명 대 그 챔피언 버프를 단 고블린(HP 9999). (상태, 전투상태, 거너, 챔피언)."""
+    rng.시드(3)
+    상태 = 새게임([("", "거너")])
+    성장(상태, 상태["파티"]["파티원"][0], 14, 전직="런처")
+    전투_열기(상태, [_챔피언(버프=[버프])])
+    거너, 챔피언 = _아군(상태)[0], gf.적_목록(상태)[0]
+    거너["원본"]["보유스킬"] += ["공중연속베기", "양자폭탄", "스팅어"]
+    거너["현재MP"] = 100
+    챔피언["현재HP"] = 9999
+    return 상태, 상태["전투상태"], 거너, 챔피언
+
+
+@pytest.mark.parametrize(
+    ("버프", "맞는다"), [("이뮨-물리", False), ("이뮨-마법", True)]
+)
+def test_이뮨_물리_챔피언은_반응_공격에도_피해가_없다(monkeypatch, 버프, 맞는다):
+    _, 전투상태, 거너, 챔피언 = _거너_전투(버프)
+    거너["행동자원"]["반응행동"] = 1
+    _주사위(monkeypatch, 15)
+    reactions.공격후_반응(전투상태, 거너, 챔피언, ["공중에뜸"])
+    assert 전투상태["로그"][-1]["반응"] == "공중연속베기"
+    assert 전투상태["로그"][-1]["판정"]["성공"]
+    assert (챔피언["현재HP"] < 9999) == 맞는다
+
+
+@pytest.mark.parametrize("스킬", ["양자폭탄", "스팅어"])
+@pytest.mark.parametrize(
+    ("버프", "맞는다"), [("이뮨-마법", False), ("이뮨-물리", True)]
+)
+def test_이뮨_마법_챔피언은_라운드가_끝날_때_들어가는_차수_주사위에도_피해가_없다(
+    monkeypatch, 스킬, 버프, 맞는다
+):
+    상태, 전투상태, 거너, 챔피언 = _거너_전투(버프)
+    전투상태["현재턴"] = 전투상태["참가자"].index(거너)
+    flow.턴_시작_처리(전투상태, 거너)
+    _주사위(monkeypatch, 15)
+    gf.아군_스킬사용(상태, 스킬, 중심대상=챔피언)
+    assert 챔피언["현재HP"] == 9999  # 피해는 라운드가 끝날 때 들어간다
+    assert attacks.라운드종료_지속공격(전투상태)
+    assert (챔피언["현재HP"] < 9999) == 맞는다
 
 
 # ---------------------------------------------------------------- 부활 / 폭주
