@@ -261,3 +261,19 @@ def test_자동전투는_부른_매드가_없을_때만_인형_매드를_부른�
     assert not ctl_autobattle._전력전투_쓸만한가(상태, p, "인형 : 매드", 데이터)
     매드["생존"] = False
     assert ctl_autobattle._전력전투_쓸만한가(상태, p, "인형 : 매드", 데이터)
+
+
+def test_자동전투는_다른_아군이_부른_인형도_매드로_밀어내지_않는다(monkeypatch):
+    """게이볼그나 다른 인챈트리스의 매드가 나와 있으면 부르지 않는다 - 전에는 자기가 부른 것만 봤다."""
+    from game.controller import ctl_autobattle
+
+    상태, p, _ = _인챈트리스(monkeypatch, 둘=True)
+    데이터 = 상태["스킬데이터모음"]["인형 : 매드"]
+    매드 = _매드_부르기(상태)
+    매드["원본"]["소환자"] = "다른 사람"
+    assert not gf.부른_인형_있나(상태, p)
+    assert gf.부른_인형_있나(상태)
+    assert not ctl_autobattle._전력전투_쓸만한가(상태, p, "인형 : 매드", 데이터)
+    호출 = 상태["스킬데이터모음"]["게이볼그 호출"]
+    monkeypatch.setattr(ctl_autobattle, "_보스전인가", lambda _: True)
+    assert ctl_autobattle._전력전투_쓸만한가(상태, p, "게이볼그 호출", 호출)

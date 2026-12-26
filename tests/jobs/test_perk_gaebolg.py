@@ -8,7 +8,7 @@ from game.data.ability.job_ability_030f import 특성목록 as 거너특성
 from game.data.perks.perks_class_030f import 퍽목록 as 거너퍽
 from game.system import character_data_system as 캐릭터데이터
 from game.system import character_levelup_system as 레벨업
-from game.system import rng
+from game.system import rng, skill_system
 from game.system.combat import damage, monster_actions, stats, traits
 from game.system.skill import skill_grant
 from tests import support
@@ -333,3 +333,17 @@ def test_자동전투_포션을_켜도_조종사는_포션을_마시지_않는�
     기체["상태이상"].append({"이름": "빙결", "지속턴": 3})
     gf.자동전투_한_턴(상태)
     assert 상태["소지품"]["포션"]["초보자용 HP 포션"] == 2
+
+
+@pytest.mark.parametrize("스킬", ["신성한 빛", "완충모듈"])
+def test_버프에_담는_임시생명력도_게이볼그는_받지_않는다(스킬):
+    """버프는 거부하면서 임시생명력만 전투 끝까지 남던 것."""
+    상태, _, 기체, _ = _전장([왼팔])
+    귀검사 = next(q for q in gf.아군_목록(상태) if q["원본"]["직업"] == "귀검사")
+    귀검사["현재MP"] = 99
+    귀검사["행동자원"]["일반행동"] = 1
+    데이터 = 상태["스킬데이터모음"][스킬]
+    skill_system.스킬_실행(상태["전투상태"], 귀검사, 스킬, 데이터)
+    assert not 기체.get("임시생명력")
+    assert not any(b.get("임시생명력") for b in 기체["버프"])
+    assert any(b.get("임시생명력") for b in 귀검사["버프"])
