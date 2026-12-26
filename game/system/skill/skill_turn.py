@@ -5,6 +5,7 @@ skill_run.py(스킬_실행과 스킬 종류별 실행)에서 갈라져 나왔다
 패키지 설명은 game/system/skill_system.py 머리 주석을 본다(밖에서는 skill_system을 통해 쓴다)."""
 
 from game.data import common_names
+from game.system.item import equipment_system
 from game.system.combat import (
     channeling,
     control,
@@ -232,6 +233,10 @@ def 캐스팅_발사(전투상태, 시전자):
                 종류="비고",
             )
             return None
+    # 레어 무기의 "스킬강화"(할로윈 버스터·레이저 라이플의 차수 +1) - 스킬_실행을 거치지 않으므로 여기서 반영한다
+    스킬데이터 = equipment_system.스킬강화_적용(
+        시전자.get("장비데이터"), 이름, 스킬데이터
+    )
     강화 = 스킬강화(시전자, 스킬데이터)
     if 강화:
         스킬데이터["최종피해배율"] = 강화["최종피해배율"]
