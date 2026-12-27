@@ -428,10 +428,7 @@ def 홀딩_발동(전투상태, 대상):
 
 def _양옆_포함(전투상태, 대상):
     """대상과 같은 편의 대형위치 양옆(살아 있는 참가자, 빈 칸은 건너뛰지 않는다) - 대상 포함."""
-    같은편 = sorted(
-        (p for p in 전투상태["참가자"] if p["진영"] == 대상["진영"]),
-        key=lambda p: p.get("대형위치", 0),
-    )
+    같은편 = core.대형_줄(전투상태, 대상)
     i = next(n for n, p in enumerate(같은편) if p is 대상)
     return [p for p in 같은편[max(0, i - 1) : i + 2] if p["생존"]]
 
