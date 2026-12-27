@@ -24,6 +24,7 @@ from kivy.graphics import Color, Rectangle
 
 import gameflow
 from game.screens.screens_common import (
+    칸에_맞추기,
     _테두리박스,
     _캐릭터이미지_경로,
     _에셋_경로,
@@ -423,7 +424,7 @@ class 전투화면(Screen):
     def _반응_팝업(self, 참가자, 후보, 상황, 끝, 제목=None):
         본문 = BoxLayout(orientation="vertical", spacing=dp(8), padding=dp(12))
         상황라벨 = Label(text=상황, halign="left", valign="middle", size_hint=(1, 0.3))
-        상황라벨.bind(size=lambda inst, size: setattr(inst, "text_size", size))
+        칸에_맞추기(상황라벨)
         본문.add_widget(상황라벨)
         반응행동 = 참가자.get("행동자원", {}).get("반응행동", 0)
         팝업 = Popup(
@@ -447,11 +448,7 @@ class 전투화면(Screen):
                 background_normal="",
                 background_color=(0.22, 0.56, 0.86, 1),
             )
-            버튼.bind(
-                size=lambda inst, size: setattr(
-                    inst, "text_size", (size[0] - dp(12), None)
-                )
-            )
+            칸에_맞추기(버튼, (dp(12), 0))
             버튼.bind(on_release=lambda inst, n=번호: 선택(n))
             목록.add_widget(버튼)
         안함 = Button(
