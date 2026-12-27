@@ -887,9 +887,8 @@ def test_전체에_거는_상태이상_패턴은_프렌드_실드를_쓰지_않�
         "효과": {"종류": "상태이상", "이름": "혼란", "지속턴": 2},
     }
     monkeypatch.setattr(monster_actions, "몬스터_대상_선택", lambda *a, **k: 귀검사)
-    monster_actions._몬스터_패턴_고른것_실행(
-        전투상태, 고블린, list(아군.values()), 패턴, None
-    )
+    고블린["원본"] = {**고블린["원본"], "패턴": {n: 패턴 for n in range(1, 7)}}
+    monster_actions.몬스터_턴_실행(전투상태, 고블린)
     assert all(any(s["이름"] == "혼란" for s in p["상태이상"]) for p in 아군.values())
     assert 귀검사["행동자원"]["반응행동"] == 1
     assert not any(e.get("반응") == "프렌드 실드" for e in 전투상태["로그"])
