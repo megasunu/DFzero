@@ -13,12 +13,15 @@ from kivy.uix.textinput import TextInput
 from kivy.uix.screenmanager import Screen
 from kivy.uix.widget import Widget
 from kivy.uix.image import Image
-from kivy.metrics import dp
+from kivy.metrics import dp, sp
 
 import gameflow
 from game.screens.screens_common import (
     고르기상자,
     글자_맞추기,
+    맞춤버튼,
+    칸에_맞추기,
+    _글_폭,
     _강조색,
     _둥근상자,
     _버튼_높이,
@@ -148,6 +151,7 @@ class 파티생성화면(Screen):
             halign="left",
             valign="top",
         )
+        글자_맞추기(부제)
         부제.bind(size=lambda inst, size: setattr(inst, "text_size", size))
         머리.add_widget(부제)
         루트.add_widget(머리)
@@ -188,6 +192,17 @@ class 파티생성화면(Screen):
         for 슬롯 in self.슬롯목록:
             self._카드_갱신(슬롯)
 
+    @staticmethod
+    def _이름칸_글자크기(입력, _값):
+        """쓴 글은 15sp, 빈 칸의 안내글은 칸 폭에 다 들게 _이름칸_안내크기 이하로."""
+        if 입력.text:
+            입력.font_size = "15sp"
+            return
+        크기 = sp(float(_이름칸_안내크기.rstrip("sp")))
+        글폭 = _글_폭(입력.hint_text, 크기, 입력.font_name)
+        칸폭 = 입력.width - 2 * dp(6)
+        입력.font_size = max(1, int(크기 * min(1, 칸폭 * 0.97 / 글폭)))
+
     def _미리보기(self, 직업, 스탯구성):
         """그 직업과 고른 스탯구성으로 새로 만든 캐릭터(시작 HP/MP/능력치 미리보기용)."""
         키 = (직업, tuple(sorted(스탯구성.items(), key=lambda 쌍: 쌍[0])))
@@ -219,7 +234,7 @@ class 파티생성화면(Screen):
             valign="middle",
             size_hint=(1, 0.2),
         )
-        번호라벨.bind(size=lambda inst, size: setattr(inst, "text_size", size))
+        칸에_맞추기(번호라벨)
         가운데.add_widget(번호라벨)
 
         입력줄 = BoxLayout(orientation="horizontal", spacing=dp(6), size_hint=(1, 0.3))
@@ -239,11 +254,8 @@ class 파티생성화면(Screen):
             size_hint=(0.6, 1),
         )
         # 안내글("한글6자·영문12자")은 이름 글자 크기로는 칸 폭에서 잘려서 작게 보여 주고, 쓰기 시작하면 키운다
-        슬롯["이름입력"].bind(
-            text=lambda inst, 값: setattr(
-                inst, "font_size", "15sp" if 값 else _이름칸_안내크기
-            )
-        )
+        for 속성 in ("text", "width"):
+            슬롯["이름입력"].fbind(속성, self._이름칸_글자크기)
         # 칸 높이가 글자 한 줄보다 크게 남지 않아서, 위아래 여백을 고정값으로
         # 주면 글자가 잘린다. 남는 높이를 위아래로 나눠 글자를 가운데 둔다.
         for 속성 in ("height", "line_height"):
@@ -287,7 +299,7 @@ class 파티생성화면(Screen):
             valign="middle",
             size_hint=(1, 0.14),
         )
-        슬롯["자원라벨"].bind(size=lambda inst, size: setattr(inst, "text_size", size))
+        칸에_맞추기(슬롯["자원라벨"])
         가운데.add_widget(슬롯["자원라벨"])
 
         # 능력치 칸을 터치해 주(노랑)/보조(파랑)/약점(빨강)스탯을 고른다
@@ -448,10 +460,10 @@ class _슬롯목록화면(Screen):
             설명라벨 = Label(
                 text=설명, font_size="16sp", halign="left", valign="middle"
             )
-            설명라벨.bind(size=lambda w, 크기: setattr(w, "text_size", 크기))
+            칸에_맞추기(설명라벨)
             줄.add_widget(설명라벨)
 
-            버튼 = Button(text=self.버튼글자, size_hint=(0.28, 1))
+            버튼 = 맞춤버튼(text=self.버튼글자, size_hint=(0.28, 1))
             버튼.disabled = self._비활성(요약)
             버튼.bind(on_release=lambda inst, s=요약["슬롯번호"]: self._선택(s))
             줄.add_widget(버튼)
@@ -612,7 +624,7 @@ class 설정화면(Screen):
             halign="left",
             valign="top",
         )
-        설명.bind(size=lambda inst, size: setattr(inst, "text_size", size))
+        칸에_맞추기(설명)
         설정틀.add_widget(설명)
         설정틀.add_widget(Widget())
         루트.add_widget(설정틀)

@@ -20,7 +20,9 @@ from game.screens.screens_common import (
     맞춤버튼,
     _캐릭터이미지_경로,
     뒤로키_버튼,
+    칸에_맞추기,
     스크롤_목록,
+    글에_높이_맞추기,
     글자_맞추기,
     닫기_버튼,
     탭_줄,
@@ -162,9 +164,8 @@ def _장비_칸(아이템, 슬롯, 글머리="", 수량=None, 사유=None, 선�
     else:
         왼쪽 = Button(disabled=bool(사유), **공통)
         왼쪽.bind(on_release=lambda *_: 선택())
-    왼쪽.bind(
-        size=lambda inst, size: setattr(inst, "text_size", (size[0] - dp(12), size[1]))
-    )
+    # 강화·마법부여한 장비처럼 이름이 길어 줄이 늘면 칸도 높아진다
+    글에_높이_맞추기(왼쪽, 칸, 여백=dp(12), 옆여백=dp(12))
     칸.add_widget(왼쪽)
     상세 = 맞춤버튼(text="상세보기", font_size="14sp", size_hint=(0.28, 1))
     상세.bind(on_release=lambda *_: _아이템_상세_팝업(아이템, 사유))
@@ -272,7 +273,7 @@ class 파티원화면(Screen):
         self.이름라벨 = Label(
             text="", halign="left", valign="middle", size_hint=(0.44, 1)
         )
-        self.이름라벨.bind(size=lambda inst, size: setattr(inst, "text_size", size))
+        칸에_맞추기(self.이름라벨)
         머리.add_widget(self.이름라벨)
         self.탭버튼 = {}
         for 이름 in ("장비와 스탯", "스킬과 특성"):
@@ -282,6 +283,7 @@ class 파티원화면(Screen):
                 size_hint=(0.28, 1),
                 allow_no_selection=False,
             )
+            글자_맞추기(버튼)
             버튼.bind(on_release=lambda inst, n=이름: self._탭_선택(n))
             self.탭버튼[이름] = 버튼
             머리.add_widget(버튼)
@@ -351,11 +353,7 @@ class 파티원화면(Screen):
             halign="center",
             valign="middle",
         )
-        버튼.bind(
-            size=lambda inst, size: setattr(
-                inst, "text_size", (size[0] - 8, size[1] - 4)
-            )
-        )
+        칸에_맞추기(버튼, (8, 4))
         버튼.bind(
             on_release=lambda inst, 슬=슬롯: _장비교체_팝업(캐릭터, 슬, self.갱신)
         )
@@ -407,9 +405,9 @@ class 파티원화면(Screen):
         능력치판 = GridLayout(cols=3, size_hint=(1, 0.5), spacing=4)
         for 이름 in self._능력치_목록:
             차이 = 유효[이름] - 캐릭터[이름]
-            능력치판.add_widget(
-                Label(text=f"{이름} {유효[이름]}" + (f"({차이:+d})" if 차이 else ""))
-            )
+            칸 = Label(text=f"{이름} {유효[이름]}" + (f"({차이:+d})" if 차이 else ""))
+            글자_맞추기(칸)
+            능력치판.add_widget(칸)
         창.add_widget(능력치판)
         버튼줄 = BoxLayout(orientation="horizontal", size_hint=(1, 0.26), spacing=6)
         상세버튼 = 맞춤버튼(text="상세보기")

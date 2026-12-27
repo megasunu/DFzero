@@ -4,6 +4,7 @@
 from tools.smoke.common import (
     _NPC그림폴더,
     _글자_안_잘림,
+    _줄_안_빠짐,
     _대상버튼들,
     _뒤로키,
     _스크롤_확인,
@@ -1093,10 +1094,80 @@ class 세계단계:
                 yield 0.4
                 _찍기("bigfont_" + 파일명)
                 _글자_안_잘림(매니저.current_screen, 화면)
+            yield from self._큰글자_줄_확인(상태, 매니저, "큰 글자")
         finally:
             Metrics.fontscale = 원래
         매니저.current = "마을"
         yield 0.2
+
+    def _큰글자_줄_확인(self, 상태, 매니저, 설명):
+        """큰 글자에서 능력치·장비 이름, 인형 설명, 설정 안내, 다섯 자리 수량이 칸에서 빠지지 않는다"""
+        from game.screens.screens_battle_popups import _스킬선택팝업, _탑승패턴팝업
+        from game.screens.screens_member import _장비_칸
+        from game.screens.screens_menu import 설정화면, 저장목록화면, 파티생성화면
+        from game.screens.screens_party import 파티관리화면
+
+        # 화면을 새로 만든다 - 앱의 화면들은 기본 글자 크기로 만들어져 있다
+        for 클래스 in (파티생성화면, 파티관리화면, 설정화면, 저장목록화면):
+            새화면 = 클래스(name="큰글자확인")
+            매니저.add_widget(새화면)
+            매니저.current = "큰글자확인"
+            yield 0.6
+            이름 = f"{설명} {클래스.__name__}"
+            assert _줄_안_빠짐(새화면, 이름) > 0, 이름
+            매니저.current = "마을"
+            yield 0.4
+            매니저.remove_widget(새화면)
+
+        상자 = BoxLayout(orientation="vertical", size_hint=(None, None), width=900)
+        아이템 = {
+            "이름": "+1강1재 마법의 웨펀브레이커 핸드캐넌 [지크프리트]",
+            "레어도": "레어",
+            "무기공격력": "1d10+1d4",
+        }
+        칸 = _장비_칸(아이템, "무기", 수량=12345, 선택=lambda: None)
+        상자.add_widget(칸)
+        yield 0.4
+        assert _줄_안_빠짐(칸, f"{설명} 장비 교체 칸") > 0
+
+        for 팝업 in (
+            _탑승패턴팝업([("찔러 뚫는 죽음의 가시창", True)], print, print),
+            _스킬선택팝업(
+                [("프리스트", {}, True, "아라드의 흔한 프리스트 x2 (행동 없음)")],
+                print,
+            ),
+        ):
+            팝업.size_hint = (0.55, None)  # 16:9에서 좁아진 창만큼
+            팝업.height = 1000
+            팝업.open(animation=False)
+            yield 0.4
+            _글자_안_잘림(팝업.content, f"{설명} {type(팝업).__name__}")
+            팝업.dismiss(animation=False)
+
+        매니저.get_screen("전투")._반응_팝업(
+            {"이름": "스트리트 파이터C", "행동자원": {"반응행동": 1}},
+            [("프렌드 실드", "이번 라운드 동안 엘리멘탈마스터이(가) 대신 맞음")],
+            "GBL 대사제의 공격이 스트리트 파이터C에게 명중합니다 (명중 16 vs AC 15).",
+            print,
+        )
+        yield 0.4
+        반응팝업 = Window.children[0]
+        assert _줄_안_빠짐(반응팝업.content, f"{설명} 반응 창") > 1
+        반응팝업.dismiss(animation=False)
+
+        매니저.current = "전문직업"
+        yield 0.4
+        팝업 = 매니저.current_screen._인형_상세("28호")
+        yield 0.5
+        assert _줄_안_빠짐(팝업.content, f"{설명} 인형 상세") > 5
+        팝업.dismiss(animation=False)
+
+        소지품 = 매니저.get_screen("소지품")
+        상자.clear_widgets()
+        상자.width = 1000  # 가로 여백을 뺀 소지품 목록 폭
+        상자.add_widget(소지품._소지품_행({"이름": "연꽃 반지"}, 12345, "음식"))
+        yield 0.3
+        _글자_안_잘림(상자, f"{설명} 다섯 자리 수량")
 
     def _단계_큰화면설정(self, 상태, 매니저):
         """폰의 화면 크게 보기(밀도 3.5)와 글자 크게(1.3배)를 같이 써도 비용·스킬 이름·고르기 목록과
@@ -1122,6 +1193,8 @@ class 세계단계:
                 상자.add_widget(_스킬_줄(이름, 줄, True)[0])
             yield 0.3
             _글자_안_잘림(상자, "비용과 스킬 이름")
+
+            yield from self._큰글자_줄_확인(상태, 매니저, "큰 화면")
 
             매니저.current = "전문직업"
             yield 0.4

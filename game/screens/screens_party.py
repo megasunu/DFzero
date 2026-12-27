@@ -32,7 +32,9 @@ from game.screens.screens_common import (
     뒤로키_버튼,
     능력치역할_팝업,
     스크롤_목록,
+    글에_높이_맞추기,
     글자_맞추기,
+    칸에_맞추기,
     글자_높이,
     가운데_라벨,
     닫기_버튼,
@@ -153,11 +155,8 @@ class 파티관리화면(Screen):
             halign="left",
             valign="bottom",
             size_hint=(1, 0.2),
-            shorten=True,
-            shorten_from="right",
         )
-        글자_맞추기(이름라벨)
-        이름라벨.bind(size=lambda inst, size: setattr(inst, "text_size", size))
+        칸에_맞추기(이름라벨)
         가운데.add_widget(이름라벨)
         직업라벨 = Label(
             text=f"{gameflow.캐릭터_직업표시(캐릭터)}  ·  Lv.{캐릭터['레벨']}",
@@ -167,7 +166,7 @@ class 파티관리화면(Screen):
             valign="top",
             size_hint=(1, 0.16),
         )
-        직업라벨.bind(size=lambda inst, size: setattr(inst, "text_size", size))
+        칸에_맞추기(직업라벨)
         가운데.add_widget(직업라벨)
         가운데.add_widget(
             _게이지(
@@ -203,7 +202,7 @@ class 파티관리화면(Screen):
                 halign="left",
                 valign="middle",
             )
-            칸.bind(size=lambda inst, size: setattr(inst, "text_size", size))
+            칸에_맞추기(칸)
             능력치판.add_widget(칸)
         가운데.add_widget(능력치판)
         카드.add_widget(가운데)
@@ -596,9 +595,7 @@ class 파티관리화면(Screen):
                 halign="center",
                 font_size="13sp",
             )
-            버튼.bind(
-                size=lambda inst, sz: setattr(inst, "text_size", (sz[0] - 12, None))
-            )
+            글에_높이_맞추기(버튼, 여백=dp(8), 옆여백=12)
             버튼.bind(on_release=lambda inst, s=스타일: 고르기(s))
             목록틀.add_widget(버튼)
         취소 = Button(text="취소", size_hint=(1, None), height=dp(44))
@@ -641,9 +638,7 @@ class 파티관리화면(Screen):
                 halign="center",
                 font_size="13sp",
             )
-            버튼.bind(
-                size=lambda inst, sz: setattr(inst, "text_size", (sz[0] - 12, None))
-            )
+            글에_높이_맞추기(버튼, 여백=dp(8), 옆여백=12)
             버튼.bind(on_release=lambda inst, n=스킬: 고르기(n))
             목록틀.add_widget(버튼)
         취소 = Button(text="취소", size_hint=(1, None), height=dp(44))
