@@ -510,9 +510,9 @@ class _스탯칸(ButtonBehavior, Label):
             self._테두리색 = Color(*스탯역할_테두리색["일반"])
             self._테두리 = Line(width=1.4)
         self.bind(pos=self._다시그리기, size=self._다시그리기)
+        칸에_맞추기(self)
 
     def _다시그리기(self, *args):
-        self.text_size = self.size
         self._테두리.rectangle = (
             self.x + 2,
             self.y + 2,
@@ -566,7 +566,7 @@ def 능력치역할_팝업(제목, 캐릭터, 기본구성, 확인콜백, 안내
     본문 = BoxLayout(orientation="vertical", spacing=dp(8), padding=dp(12))
     if 안내:
         안내라벨 = Label(text=안내, size_hint=(1, None), height=dp(72), halign="center")
-        안내라벨.bind(size=lambda inst, size: setattr(inst, "text_size", size))
+        글에_높이_맞추기(안내라벨)
         본문.add_widget(안내라벨)
     상태라벨 = Label(text="", size_hint=(1, None), height=dp(28), font_size="14sp")
 
@@ -889,6 +889,53 @@ def 글자_맞추기(라벨):
 
     # 화면 밀도가 정해지면 kivy가 글자 크기를 처음 값으로 되돌려서(설정 화면) 그때도 다시 맞춘다
     라벨.bind(width=맞추기, font_size=맞추기, text=맞추기)
+
+
+@lru_cache(maxsize=2048)
+def _글_높이(글, 크기, 글꼴, 폭):
+    """글을 그 폭에서 줄바꿈해 그렸을 때의 높이."""
+    잰것 = MarkupLabel(
+        text=글, font_size=크기, font_name=글꼴, text_size=(max(1, 폭), None)
+    )
+    잰것.refresh()
+    return 잰것.texture.height
+
+
+def _칸에_드나(글, 크기, 글꼴, 폭, 높이):
+    글높이 = _글_높이(글, 크기, 글꼴, 폭)
+    if 글높이 < 크기 * 2:  # 한 줄이면 줄 간격만큼은 칸을 조금 넘어도 글자는 다 보인다
+        return 글높이 <= 높이 * 1.1
+    return 글높이 <= 높이 + 1
+
+
+def 칸에_맞추기(라벨, 여백=(0, 0)):
+    """글을 칸 안에서 줄바꿈하고, 그래도 위아래로 넘치면 다 들 때까지 글자를 줄인다(절반까지). text_size에 높이까지
+    정하면 kivy가 안 드는 줄을 통째로 빼서, 큰 글자 설정에서 능력치·장비 이름이 사라졌다."""
+    원래크기 = 라벨.font_size
+
+    def 맞추기(inst, *_):
+        폭, 높이 = inst.width - 여백[0], inst.height - 여백[1]
+        글 = inst.text if inst.markup else escape_markup(inst.text)
+        for 백분율 in range(100, 45, -5):
+            크기 = 원래크기 * 백분율 / 100
+            if _칸에_드나(글, 크기, inst.font_name, 폭, 높이):
+                break
+        inst.font_size = 크기
+        inst.text_size = (폭, 높이)
+
+    라벨.bind(size=맞추기, text=맞추기, font_size=맞추기)
+
+
+def 글에_높이_맞추기(라벨, 칸=None, 여백=0, 옆여백=0):
+    """글을 라벨 폭에서 줄바꿈하고, 정해 둔 높이로 모자라면 칸(없으면 라벨)을 글이 다 드는 높이로 늘린다."""
+    칸 = 칸 or 라벨
+    처음높이 = 칸.height
+    라벨.bind(
+        width=lambda inst, 폭: setattr(inst, "text_size", (폭 - 옆여백, None)),
+        texture_size=lambda inst, 크기: setattr(
+            칸, "height", max(처음높이, 크기[1] + 여백)
+        ),
+    )
 
 
 class 맞춤버튼(Button):

@@ -27,6 +27,7 @@ from game.screens.screens_common import (
     확인_팝업,
     닫기_버튼,
     탭_줄,
+    글에_높이_맞추기,
     글자_맞추기,
     이름_라벨,
     탭줄_나누기,
@@ -1046,7 +1047,7 @@ class 전문직업화면(상점화면):
         본문.add_widget(스크롤)
         for 줄 in gameflow.전문직업_인형상세(이름):
             라벨 = Label(text=줄, size_hint=(1, None), height=dp(32), halign="left")
-            라벨.bind(size=lambda inst, size: setattr(inst, "text_size", size))
+            글에_높이_맞추기(라벨)
             내용틀.add_widget(라벨)
         팝업 = Popup(
             title=이름, content=본문, size_hint=(0.85, 0.75), auto_dismiss=False
@@ -1178,7 +1179,9 @@ class 소지품화면(상점화면):
         행.add_widget(  # 레어도 색
             이름_라벨(아이템_이름_글(아이템), 글자, size_hint=(0.44, 1))
         )
-        행.add_widget(Label(text=f"x{개수}", size_hint=(0.14, 1), font_size=글자))
+        수량 = Label(text=f"x{개수}", size_hint=(0.14, 1), font_size=글자)
+        글자_맞추기(수량)
+        행.add_widget(수량)
         상세버튼 = 맞춤버튼(text="상세보기", size_hint=(0.22, 1), font_size=글자)
         상세버튼.bind(on_release=lambda *_: self._상세보기(아이템))
         행.add_widget(상세버튼)

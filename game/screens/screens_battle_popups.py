@@ -19,6 +19,7 @@ from game.screens.screens_common import (
     가로맞춤_라벨,
     글자_높이,
     글자_맞추기,
+    맞춤버튼,
 )
 
 
@@ -199,7 +200,7 @@ class _스킬선택팝업(Popup):
             if isinstance(표시, dict):  # 스킬 줄: 이름 | 남은 횟수 | MP | 행동
                 줄틀, 버튼 = _스킬_줄(이름, 표시, 가능)
             else:
-                줄틀 = 버튼 = Button(
+                줄틀 = 버튼 = 맞춤버튼(
                     text=표시, size_hint_y=None, height=dp(56), disabled=not 가능
                 )
             버튼.bind(on_release=lambda inst, n=이름, d=스킬데이터: self._선택(n, d))
@@ -224,7 +225,7 @@ class _대상선택팝업(Popup):
         게임상태 = App.get_running_app().게임상태
         목록 = BoxLayout(orientation="vertical", spacing=dp(6), padding=dp(6))
         for 적 in 적목록:
-            버튼 = Button(
+            버튼 = 맞춤버튼(
                 text=f"{gameflow.적_이름표(적)}\n{gameflow.적_HP표시(게임상태, 적)}",
                 halign="center",
             )
@@ -309,7 +310,7 @@ class _행동선택팝업(Popup):
 
         목록 = BoxLayout(orientation="vertical", spacing=dp(6), padding=dp(6))
         for 수단, 표시 in 선택지:
-            버튼 = Button(text=표시)
+            버튼 = 맞춤버튼(text=표시)
             버튼.bind(on_release=lambda inst, s=수단: self._선택(s))
             목록.add_widget(버튼)
         취소버튼 = Button(
@@ -345,7 +346,7 @@ class _탑승패턴팝업(Popup):
         목록 = BoxLayout(orientation="vertical", spacing=dp(6), padding=dp(6))
         self.패턴버튼 = {}
         for 번호, (패턴, 가능) in enumerate(선택지, 1):
-            버튼 = Button(text=f"{번호}. {패턴}", disabled=not 가능)
+            버튼 = 맞춤버튼(text=f"{번호}. {패턴}", disabled=not 가능)
             버튼.bind(on_release=lambda inst, p=패턴: self._선택(p))
             목록.add_widget(버튼)
             self.패턴버튼[패턴] = 버튼

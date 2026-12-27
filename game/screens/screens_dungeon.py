@@ -24,6 +24,7 @@ from game.screens.screens_common import (
     확인_팝업,
     닫기_버튼,
     스크롤_목록,
+    글에_높이_맞추기,
     _캐릭터이미지_경로,
     _에셋_경로,
     _도트_필터,
@@ -810,9 +811,7 @@ class 던전화면(Screen):
                 disabled=not 줄["가능"],
             )
             # 못 쓰는 까닭이 길면 줄을 바꾼다 - 안 그러면 양옆이 잘린다
-            버튼.bind(
-                width=lambda inst, w: setattr(inst, "text_size", (w - dp(12), None))
-            )
+            글에_높이_맞추기(버튼, 여백=dp(8), 옆여백=dp(12))
             버튼.bind(
                 on_release=lambda *_, 캐릭터=캐릭터, 스킬=줄["스킬"]: self._스킬_사용(
                     팝업, 캐릭터, 스킬

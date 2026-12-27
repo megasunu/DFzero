@@ -181,6 +181,36 @@ def _글자_안_잘림(위젯, 이름):
         assert not w.is_shortened, (이름, w.text, w.size)
 
 
+def _줄_안_빠짐(위젯, 이름):
+    """줄바꿈하는 글이 칸보다 길어 줄이 통째로 빠지지 않았나(kivy는 text_size의 높이에 안 드는 줄을 그리지
+    않는다). 같은 글을 높이 제한 없이 다시 재서 칸과 견준다. 확인한 라벨 수를 돌려준다."""
+    확인 = 0
+    for w in 위젯.walk(restrict=True):
+        if not isinstance(w, main.Label) or not w.text or w.shorten:
+            continue
+        폭, 높이 = w.text_size
+        if not 폭:
+            continue
+        높이 = 높이 or w.height
+        잰것 = main.Label(
+            text=w.text,
+            markup=w.markup,
+            font_size=w.font_size,
+            text_size=(폭, None),
+        )
+        잰것.texture_update()
+        글높이 = 잰것.texture_size[1]
+        한줄 = 글높이 < w.font_size * 2
+        assert 글높이 <= (높이 * 1.2 if 한줄 else 높이 + 1), (
+            이름,
+            w.text,
+            글높이,
+            높이,
+        )
+        확인 += 1
+    return 확인
+
+
 def _상점_탭들(상점):
     return [w for w in 상점.내용틀.walk(restrict=True) if isinstance(w, ToggleButton)]
 
