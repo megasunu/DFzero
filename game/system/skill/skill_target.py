@@ -5,6 +5,7 @@
 from game.system import rng
 
 from game.system.combat import (
+    core,
     formula,
     resources,
     stats,
@@ -99,10 +100,7 @@ def 타겟_확장(전투상태, 시전자, 타겟종류, 중심대상=None):
     ):  # 혼란 - "적"은 자기 편 동료(자신 제외, 스킬_실행이 중심대상을 동료로 바꿨다)
         동료 = status.혼란_동료들(전투상태, 시전자)
         if 타겟종류 == "적3체":
-            줄 = sorted(
-                (p for p in 참가자들 if p["진영"] == 시전자["진영"]),
-                key=lambda p: p.get("대형위치", 0),
-            )
+            줄 = core.대형_줄(전투상태, 중심대상)
             idx = 줄.index(중심대상)
             return [
                 p
@@ -127,12 +125,9 @@ def 타겟_확장(전투상태, 시전자, 타겟종류, 중심대상=None):
         # 나열한 뒤, 중심 대상의 바로 앞/뒤 칸만 포함한다. 죽은 적이 빠져도
         # 대열이 당겨지지 않는다 - 그 칸이 죽은 참가자면
         # 그냥 대상에서 빠질 뿐, 그 너머 참가자를 대신 끌어오지 않는다.
-        적전체 = sorted(
-            (p for p in 참가자들 if p["진영"] == "적"),
-            key=lambda p: p.get("대형위치", 0),
-        )
-        if 중심대상 not in 적전체:
+        if 중심대상["진영"] != "적":
             return [중심대상]
+        적전체 = core.대형_줄(전투상태, 중심대상)
         idx = 적전체.index(중심대상)
         후보 = 적전체[max(0, idx - 1) : idx + 2]
         감옥 = status.감옥_대상(전투상태, 시전자, 중심대상)
