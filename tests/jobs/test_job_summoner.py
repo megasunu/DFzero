@@ -2,7 +2,7 @@
 오라, 환수희생, 교감 무료 소환."""
 
 from game.system import rng, skill_system
-from game.system.skill import skill_turn
+from game.system.skill import skill_run, skill_turn
 from game.system.combat import stats
 import gameflow as gf
 from tests import support
@@ -378,3 +378,28 @@ def test_저놈잡아라의_방어감소는_그_타격의_피해부터_붙는다
         if 방감:
             assert sum(1 for d in 적[0]["디버프"] if d["이름"] == "방어감소") == 1
     assert 피해[True] == 피해[False] + 1
+
+
+def test_기동강화는_거듭_걸어도_하나이고_긴_쪽이_남는다(monkeypatch):
+    """지배력강화 채찍질(전투 끝까지)을 맞힐 때마다 AC +1·속도 +5가 쌓이고, 3턴짜리가 섞이면 3턴으로 줄었다."""
+    상태, p, 아군, 적 = _두명_소환사(monkeypatch)
+    전투상태 = 상태["전투상태"]
+
+    def 기동():
+        (항목,) = [b for b in 아군["버프"] if b["이름"] == "기동강화"]
+        assert stats.버프디버프_수치(전투상태, 아군, "AC보너스") == 1
+        return 항목.get("지속턴")
+
+    def 패러메딕():  # 3턴짜리 기동강화
+        skill_run.버프자원소환_스킬_실행(
+            전투상태, p, dict(전투상태["스킬정의"]["기동강화"], _이름="기동강화")
+        )
+
+    패러메딕()
+    assert 기동() == 3
+    for _ in range(3):
+        p["행동자원"]["보조행동"] = 1
+        gf.아군_스킬사용(상태, "채찍질", 중심대상=적[0])
+        assert 기동() is None  # 3턴이 남아 있어도 전투 끝까지로
+    패러메딕()
+    assert 기동() is None  # 3턴짜리가 전투 끝까지를 줄이지 않는다

@@ -15,7 +15,7 @@ from game.system import rng
 from game.data.buff import summon_00
 from game.system import skill_system as ss
 from game.system.combat import core, damage, flow, reactions, stats, traits
-from game.system.skill import skill_turn
+from game.system.skill import skill_grant, skill_run, skill_turn
 from tests import support
 
 
@@ -681,3 +681,28 @@ def test_바이퍼는_다른_메카와_함께_붙고_로봇전폭에_자폭한�
     _쓰기(전투상태, m, "로봇전폭")
     assert _메카들(m) == []
     assert len(_자폭기록(전투상태, "바이퍼")) == 1
+
+
+def test_로봇전폭의_추가_피해는_남이_붙인_메카에도_쓴_사람의_보정치다(monkeypatch):
+    rng.시드(5)
+    상태 = support.새게임([("", "거너"), ("", "거너")])
+    for c in 상태["파티"]["파티원"]:
+        support.성장(상태, c, 8, 전직="메카닉", 스킬습득=True)
+    gf.전투_시작(상태, ["고블린"], 레벨=1, 차수=1)
+    support.반응_처리(상태)
+    전투상태 = 상태["전투상태"]
+    쓴, 붙인 = [p for p in 전투상태["참가자"] if p["진영"] == "아군"]
+    (적,) = gf.적_목록(상태)
+    적["현재HP"] = 적["최대HP"] = 10**6
+    support.주사위고정(monkeypatch, 15)
+
+    def 전폭():
+        skill_grant.이름있는효과_부여(전투상태, 붙인, "바이퍼소환", 시전자=붙인)
+        전 = 적["현재HP"]
+        스킬 = dict(전투상태["스킬정의"]["로봇전폭"], _이름="로봇전폭")
+        skill_run.메카_전폭(전투상태, 쓴, 스킬)
+        return 전 - 적["현재HP"]
+
+    보통 = 전폭()
+    쓴["버프"].append({"이름": "지능증가", "중첩": 20})
+    assert 전폭() >= 보통 + 10

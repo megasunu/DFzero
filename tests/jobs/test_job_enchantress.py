@@ -6,7 +6,7 @@ import pytest
 
 import gameflow as gf
 from game.system import dice_utils, rng
-from game.system.combat import hit, stats
+from game.system.combat import damage, hit, stats
 from game.system.skill import skill_grant, skill_run
 from tests import support
 
@@ -277,3 +277,20 @@ def test_자동전투는_다른_아군이_부른_인형도_매드로_밀어내�
     호출 = 상태["스킬데이터모음"]["게이볼그 호출"]
     monkeypatch.setattr(ctl_autobattle, "_보스전인가", lambda _: True)
     assert ctl_autobattle._전력전투_쓸만한가(상태, p, "게이볼그 호출", 호출)
+
+
+def test_새_인형으로_바꾸면_파티_끝_사람의_옆_칸은_새_인형이다(monkeypatch):
+    """바뀐 옛 인형이 칸을 지켜 범위 공격이 새 인형을 빠뜨렸다."""
+    상태, p, _ = _인챈트리스(monkeypatch)
+    for _i in range(2):
+        상태["소지품"]["소모품"]["28호"] = 1
+        p["행동자원"]["보조행동"] = p["행동자원"]["일반행동"] = 1
+        gf.인형_사용(상태, "28호")
+    전투상태 = 상태["전투상태"]
+    인형들 = [q for q in 전투상태["참가자"] if q.get("인형")]
+    assert [bool(q.get("교체됨")) for q in 인형들] == [True, False]
+    끝 = max(
+        (q for q in 전투상태["참가자"] if q["진영"] == "아군" and not q.get("인형")),
+        key=lambda q: q["대형위치"],
+    )
+    assert 인형들[1] in damage.양옆_이웃(전투상태, 끝)
