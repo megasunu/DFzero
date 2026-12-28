@@ -5,7 +5,7 @@ import pytest
 from game.system import dice_utils, rng
 import gameflow as gf
 from game.system import skill_system as ss
-from game.system.combat import core, hit_effects, traits
+from game.system.combat import core, hit_effects, stats, traits
 from game.system.skill import skill_run
 from tests import support
 
@@ -345,3 +345,17 @@ def test_비가_오는_동안_썬더콜링은_명중굴림에_이점(엘마전�
     assert 썬더 and any(기록) == 이점
     if 이점:
         assert 기록.count(True) >= 횟수
+
+
+def test_칠링팬스를_거듭_맞혀도_보호률증가는_하나라_피해는_절반이다(
+    엘마전장, monkeypatch
+):
+    """보호률증가("중첩": False)가 쌓여 두 번이면 피해를 전혀 받지 않았다."""
+    상태, 전투상태, 적, e = 엘마전장
+    support.주사위고정(monkeypatch, 19)
+    귀 = next(p for p in 전투상태["참가자"] if p["원본"]["직업"] == "귀검사")
+    for _ in range(3):
+        ss.공격스킬_실행(전투상태, e, _스킬("칠링팬스"), 적[0])
+        (버프,) = [b for b in 귀["버프"] if b["이름"] == "보호률증가"]
+        assert (버프["중첩"], 버프["지속턴"]) == (1, 2)
+        assert stats.버프디버프_수치(전투상태, 귀, "보호률") == 5

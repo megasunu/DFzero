@@ -10,7 +10,7 @@ import pytest
 import gameflow as gf
 from game.data.perks.perks_class_050f import 퍽목록
 from game.system import rng, skill_system
-from game.system.combat import monster_patterns, stats
+from game.system.combat import channeling, monster_patterns, stats
 from game.system.skill import skill_run
 from tests import support
 
@@ -234,3 +234,29 @@ def test_버프를_빼앗기면_아리아는_풀리고_몬스터가_채널링하
     HP전 = [q["현재HP"] for q in gf.적_목록(상태)]
     skill_run.아리아_턴시작(전투상태, 왕)
     assert [q["현재HP"] for q in gf.적_목록(상태)] == HP전
+
+
+def test_둘이_같은_아리아를_채널링하면_한_명이_풀려도_다른_사람의_것은_남는다():
+    """나중에 쓴 쪽이 풀리면 먼저 쓴 쪽의 채널링과 올린 근력까지 함께 사라졌다."""
+    rng.시드(support.추가행동_시드)
+    상태 = support.새게임([("", "프리스트"), ("", "프리스트"), ("", "귀검사")])
+    for c in 상태["파티"]["파티원"][:2]:
+        support.성장(상태, c, 13, 전직="크루세이더", 스킬습득=True)
+    상태["소지품"]["재료"]["무색 큐브 조각"] = 50
+    gf.파티_최대치로_회복(상태)
+    gf.전투_시작(상태, ["고블린"], 레벨=2, 차수=1)
+    support.반응_처리(상태)
+    전투상태 = 상태["전투상태"]
+    가, 나 = [p for p in _아군(상태) if p["원본"]["직업"] == "프리스트"]
+    for p in (가, 나):
+        전투상태["현재턴"] = 전투상태["참가자"].index(p)
+        p["현재MP"] = 200
+        p["행동자원"]["일반행동"] = 1
+        gf.아군_스킬사용(상태, 용맹)
+    나["상태이상"].append({"이름": "기절", "지속턴": 1})
+    channeling.채널링_정리(전투상태)
+    assert _아리아들(가) == [f"채널링 : {용맹}"] and not _아리아들(나)
+    assert all(용맹 in _근력_출처(p) for p in _아군(상태))
+    가["상태이상"].append({"이름": "기절", "지속턴": 1})
+    channeling.채널링_정리(전투상태)
+    assert not any(용맹 in _근력_출처(p) for p in _아군(상태))

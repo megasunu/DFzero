@@ -5,7 +5,8 @@ import pytest
 
 import gameflow as gf
 from game.system import rng
-from game.system.combat import flow, resources, stats, traits
+from game.system.combat import damage, flow, resources, stats, traits
+from game.system.skill import skill_grant, skill_turn
 from tests import support
 from tests.support import 새게임, 성장
 
@@ -344,3 +345,29 @@ def test_체이서_밤이면_명중으로_체이서를_먼저_얻고_자동_사�
         if e.get("스킬") == "체이서 사출 (체이서 퀀타이즈)" and e.get("타격")
     ]
     assert 자동, "체이서가 없던 상태에서도 명중으로 얻은 체이서를 쏜다"
+
+
+def test_소환수의_명중이_부른_자동_사출은_그_차례가_끝날_때_나간다(monkeypatch):
+    """전에는 다음 자기 차례가 끝날 때까지 한 라운드 밀렸다."""
+    상태, p, 적 = _퀀타이즈(monkeypatch)
+    _체이서_넣기(p, "화")
+    skill_grant.이름있는효과_부여(상태["전투상태"], p, "효도르소환", 시전자=p)
+    시작 = len(상태["전투상태"]["로그"])
+    skill_turn.다음_턴(상태["전투상태"])
+    스킬들 = [e.get("스킬") for e in 상태["전투상태"]["로그"][시작:] if e.get("스킬")]
+    assert 스킬들[1:] == ["체이서 사출 (체이서 퀀타이즈)"], 스킬들
+    assert not p.get("자동사출대기") and _체이서수(p) == 0
+
+
+def test_강화위상변화의_명중과_데미지는_다음_자기_차례_동안_듣는다(monkeypatch):
+    """적의 차례에 얻은 1턴 버프가 자기 차례 시작에 사라져 한 번도 쓰지 못했다."""
+    상태, p, 적 = _배틀메이지(monkeypatch, 레벨=6, 적=("고블린",))
+    전투상태 = 상태["전투상태"]
+    적[0]["상태이상"].append({"이름": "기절"})  # 때려서 다시 부르지 않게
+    전투상태["현재턴"] = 전투상태["참가자"].index(적[0])
+    assert damage.피해_적용(전투상태, p, 50, 공격자=적[0]) == 0  # 위상 변화
+    assert skill_turn.다음_턴(전투상태) is p
+    for 대상 in ("명중보너스", "데미지보너스"):
+        assert stats.버프디버프_수치(전투상태, p, 대상) == 1
+    skill_turn.다음_턴(전투상태)
+    assert _버프중첩(p, "강화위상변화") == 0  # 그 차례가 끝나면 사라진다
