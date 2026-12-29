@@ -19,7 +19,7 @@ jobs:
     permissions:
       contents: read
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15  # 느린 기기에서 pytest가 10분을 넘어 취소된 적이 있다
     steps:
       - uses: actions/checkout@v4
         with:
