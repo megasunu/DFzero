@@ -5,6 +5,7 @@ from game.data.character.job_info import 직업정보
 from game.data.item.item_potion import 포션_데이터
 from game.system import rng, skill_system
 from game.system.combat import (
+    attacks,
     channeling,
     contribution,
     element,
@@ -13,7 +14,9 @@ from game.system.combat import (
     resources,
     stats,
     status,
+    traits,
 )
+from game.system.skill import skill_attack
 from game.controller.ctl_party import 캐릭터_최대HP, 캐릭터_최대MP
 from game.controller.ctl_potion import 아군_포션사용, 아군_회복포션_목록
 from game.controller.ctl_battle import (
@@ -48,6 +51,8 @@ __all__ = [
     "_칠_수_있는_적",
     "_통하는_적",
     "_면역_아닌_적",
+    "_속성에_막히나",
+    "_속성_바꾸는_소모버프가_있나",
     "_해제될_수",
     "_자원을_가졌나",
     "_평타_데이터",
@@ -227,7 +232,7 @@ def _통하는_적(게임상태, 참가자, 데이터):
 
 def _면역_아닌_적(게임상태, 참가자, 데이터):
     """_칠_수_있는_적 가운데 이 공격(스킬 데이터나 상세 칸)의 피해가 들어가는 적 - 피해가 있는 칸이 모두 공격분류
-    면역(챔피언 이뮨-물리·이뮨-마법)에 막히는 적은 뺀다. 방어무시(위상력)는 면역도 무시한다."""
+    면역(챔피언 이뮨-물리·이뮨-마법)이나 속성 면역(이뮨-화속성 등)에 막히는 적은 뺀다. 방어무시(위상력)는 면역도 무시한다."""
     전투상태 = 게임상태["전투상태"]
     무시 = element.방어무시(전투상태, 참가자)
     분류들 = [stats.공격_분류(상세.get("데미지")) for 상세 in _공격_상세들(데이터)]
@@ -240,7 +245,54 @@ def _면역_아닌_적(게임상태, 참가자, 데이터):
         or any(
             element.공격분류_피해배율(전투상태, p, 분류, 무시) > 0 for 분류 in 분류들
         )
+        if not _속성에_막히나(전투상태, 참가자, 데이터, p, 무시)
     ]
+
+
+def _속성에_막히나(전투상태, 참가자, 데이터, 적, 무시):
+    """이 공격의 모든 피해가 적의 속성 면역(챔피언 이뮨-O속성)에 막히나. 쓰기 전에 속성을 정할 수 없는 공격(체이서합산,
+    패턴 스킬, 속성을 바꾸거나 더하는 소모형 버프가 있을 때)과 감옥이 대신 받는 공격은 막히지 않는 것으로 본다."""
+    if (
+        데이터.get("체이서합산")
+        or 데이터.get("패턴")
+        or status.살아있는_감옥(전투상태, 참가자) is not None
+        or _속성_바꾸는_소모버프가_있나(참가자)
+    ):
+        return False
+    속성들 = []
+    for 상세 in _공격_상세들(데이터):
+        데미지 = 상세.get("데미지")
+        속성 = 상세.get("속성") or 데이터.get("속성")
+        for 식 in 데미지 if isinstance(데미지, list) else [데미지]:
+            if not 식:
+                continue
+            if "분류" not in 데이터:  # 일반공격(_평타_데이터)
+                속성들.append(attacks.일반공격_속성(전투상태, 참가자, 적))
+            else:
+                속성들.append(
+                    skill_attack.예상_타격_속성(전투상태, 참가자, 적, 식, 속성)
+                )
+        속성들 += [
+            항목.get("속성")
+            for 칸 in (상세, 데이터)
+            for 항목 in 칸.get("속성추가피해") or []
+        ]
+    return bool(속성들) and all(
+        element.피해_속성배율(전투상태, 적, 속성, 무시) <= 0 for 속성 in 속성들
+    )
+
+
+def _속성_바꾸는_소모버프가_있나(참가자):
+    """장전 탄·성화처럼 쓰면서 공격의 속성을 바꾸거나 더하는 소모형 버프가 남아 있나."""
+    for 항목 in 참가자.get("버프") or []:
+        효과 = (resources.효과정의_조회(항목["이름"])[0] or {}).get("효과")
+        if (
+            isinstance(효과, dict)
+            and 효과.get("소모조건")
+            and ("속성변환" in str(효과) or "추가속성" in str(효과))
+        ):
+            return True
+    return False
 
 
 def _평타_데이터(게임상태, 참가자):
@@ -777,20 +829,47 @@ def _새로_받는_대상(게임상태, 참가자, 이름, 데이터):
         대상 = [a for a in 아군_목록(게임상태) if a["생존"]]
     else:
         대상 = [참가자]
-    if not 데이터.get("버프획득"):
+    획득 = 데이터.get("버프획득")
+    if not 획득:
         return 대상
+    전투상태 = 게임상태["전투상태"]
+    # 인형 게이볼그는 다른 아군의 버프를 받지 않는다(skill_grant.이름있는효과_부여) - 세면 늘 새로 받을 아군이 있다
+    대상 = [
+        a
+        for a in 대상
+        if a is 참가자 or not status.특성_플래그(전투상태, a, "아군효과면역")
+    ]
+    획득 = [획득] if isinstance(획득, str) else 획득
+    센것 = {  # 사슬 해제 - 카잔버프를 더 세게 건다
+        원소.get("버프")
+        for 원소 in traits.캐릭터특성_무기효과(전투상태, 참가자, "버프변동값")
+    }
     군 = _버프군(데이터)
     모음 = 게임상태["스킬데이터모음"]
 
     def 덮이나(출처):
         return 출처 == 이름 or bool(군 & _버프군(모음.get(출처) or {}))
 
+    def 같은_효과인가(항목):
+        """건 스킬을 적지 않는 효과(카잔버프, 살의의 파동)는 이름으로 본다. 겹쳐 쌓이는 것은 다시 걸 만하다."""
+        효과이름 = 항목.get("이름")
+        if 항목.get("출처스킬") or 효과이름 not in 획득:
+            return False
+        if 효과이름 in 센것 and 항목.get("고정값") is None:
+            return False
+        정의 = (
+            resources.효과정의_조회(효과이름)[0]
+            or 전투상태["상태이상정의"].get(효과이름)
+            or {}
+        )
+        return 정의.get("중첩") is False
+
     return [
         a
         for a in 대상
         if not any(
-            덮이나(항목.get("출처스킬")) and _남아_있나(항목)
-            for 항목 in a.get("버프") or []
+            (덮이나(항목.get("출처스킬")) or 같은_효과인가(항목)) and _남아_있나(항목)
+            for 항목 in (a.get("버프") or []) + (a.get("상태이상") or [])
         )
     ]
 
@@ -803,21 +882,29 @@ def _버프군(데이터):
 
 def _적에게_다_걸렸나(게임상태, 데이터):
     """적 대상 약화 스킬이 거는 효과(버프획득 이름, 효과의 상태이상 이름)가 지정할 수 있는 살아 있는 적 모두에게
-    남아 있나. 거는 효과 이름이 없으면 False."""
+    남아 있나. 거는 것이 상태이상뿐이면 그 상태이상에 모두 면역인 적(챔피언 이뮨-상태변화)도 더 걸 것이 없다.
+    거는 효과 이름이 없으면 False."""
     획득 = 데이터.get("버프획득") or []
     이름들 = set([획득] if isinstance(획득, str) else 획득)
-    이름들 |= {
+    상태이름들 = {
         원소["이름"]
         for 원소 in 데이터.get("효과") or []
         if isinstance(원소, dict)
         and 원소.get("종류") == "상태이상"
         and 원소.get("이름")
     }
+    상태이상뿐 = bool(상태이름들) and not 이름들
+    이름들 |= 상태이름들
+    전투상태 = 게임상태["전투상태"]
     적들 = _칠_수_있는_적(게임상태)
     if not 이름들 or not 적들:
         return False
     return all(
-        any(
+        (
+            상태이상뿐
+            and all(status.상태이상_면역(전투상태, e, 이름) for 이름 in 상태이름들)
+        )
+        or any(
             항목.get("이름") in 이름들 and _남아_있나(항목)
             for 칸 in ("버프", "디버프", "상태이상")
             for 항목 in e.get(칸) or []

@@ -12,7 +12,9 @@ from game.system.combat import (
     element,
     flow,
     formula,
+    hit_effects,
     monster_actions,
+    monster_patterns,
     stats,
     status,
     traits,
@@ -162,6 +164,48 @@ def test_인챈트는_공격에_속성을_더하고_속성강화_2다(속성):
         )
         + 0.2
     )
+
+
+@pytest.mark.parametrize("몬스터", ["청동 골렘", "로터스"])
+def test_인챈트는_명중에_이어지는_공격에도_붙는다(monkeypatch, 몬스터):
+    상태, 전투상태 = _전투([_챔피언(몬스터, ["인챈트-화속성"])])
+    챔피언, 아군 = gf.적_목록(상태)[0], _아군(상태)[0]
+    아군["현재HP"] = 9999
+    패턴 = next(
+        v
+        for v in 챔피언["원본"]["패턴"].values()
+        if isinstance(v, dict) and "명중시추가공격" in v
+    )
+    _주사위(monkeypatch, 19)
+    속성들 = _친_속성들(monkeypatch)
+    monster_patterns.몬스터_패턴_실행(
+        전투상태, 챔피언, element.공격속성_더하기(전투상태, 챔피언, 패턴), 아군
+    )
+    assert len(속성들) >= 2
+    assert all("화속성" in s for s in 속성들), 속성들
+
+
+def test_인챈트는_시우스의_버프_반응_찌르기에도_붙는다(monkeypatch):
+    상태, 전투상태 = _전투([_챔피언("오라헌터 시우스", ["인챈트-화속성"])])
+    아군 = _아군(상태)[0]
+    아군["현재HP"] = 9999
+    _주사위(monkeypatch, 19)
+    속성들 = _친_속성들(monkeypatch)
+    monster_actions.버프스킬_반응(전투상태, 아군)
+    assert 속성들 and all("화속성" in s for s in 속성들), 속성들
+
+
+def _친_속성들(monkeypatch):
+    """몬스터 패턴이 명중할 때마다 그 속성 칸을 모으는 리스트."""
+    모음 = []
+    원래 = hit_effects.피격_처리
+
+    def 기록(*인수, **키워드):
+        모음.append(키워드.get("속성") or [])
+        return 원래(*인수, **키워드)
+
+    monkeypatch.setattr(hit_effects, "피격_처리", 기록)
+    return 모음
 
 
 @pytest.mark.parametrize("이름", list(monster_title.챔피언_공격시_상태이상))
