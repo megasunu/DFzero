@@ -138,21 +138,16 @@ def _스킬_인수(상태, 시전자, 이름, 돌림=None):
             return {"지정대상목록": [적들[i % len(적들)] for i in range(횟수)]}
         return {"중심대상": 적들[0]}
     if 타겟 == "아군단일":
-        부상 = [
+        후보 = [  # 은신한 아군은 고를 수 없다(고르면 거부되어 측정이 멈췄다, #939)
             a
             for a in gf.아군_목록(상태)
             if a["생존"]
-            and a["현재HP"] * 2 <= gf.캐릭터_최대HP(상태, a["원본"])
+            and not gf.지정불가_상태인가(상태, a)
             and not (데이터.get("타겟제한") == "자신제외" and a is 시전자)
         ]
+        부상 = [a for a in 후보 if a["현재HP"] * 2 <= gf.캐릭터_최대HP(상태, a["원본"])]
         if not 부상 and 돌림 is not None and not 돌림.get((시전자["이름"], 이름)):
-            부상 = [
-                a
-                for a in gf.아군_목록(상태)
-                if a["생존"]
-                and a["현재HP"] < gf.캐릭터_최대HP(상태, a["원본"])
-                and not (데이터.get("타겟제한") == "자신제외" and a is 시전자)
-            ]
+            부상 = [a for a in 후보 if a["현재HP"] < gf.캐릭터_최대HP(상태, a["원본"])]
         return {"중심대상": min(부상, key=lambda a: a["현재HP"])} if 부상 else None
     return {}
 
